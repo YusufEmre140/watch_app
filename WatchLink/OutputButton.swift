@@ -48,6 +48,8 @@ struct OutputButton: View {
     private var name: String {
         switch output?.portType {
         case .builtInSpeaker, .builtInReceiver: "iPhone"
+        // The system does not always tell which AirPlay device it is.
+        case .airPlay where output?.portName.hasPrefix("AirPlay") == true: L("AirPlay device")
         default: output?.portName ?? L("Choose output")
         }
     }

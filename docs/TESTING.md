@@ -7,7 +7,7 @@ Tested on 16 and 17 December 2026 with a Mac, an iPhone 16 Pro Max and an Apple 
 `swift test` in `WatchCore`: 19 tests, 0 failures. They cover decoding of every value,
 rejection of malformed data, watch detection, the retry delays, remembering one watch, leaving
 out data from other devices, hourly ranges, sleep time, shortening an ECG recording and
-translatable messages. All 174 texts have a Turkish translation.
+translatable messages. All 175 texts have a Turkish translation.
 
 The app builds for macOS, iOS and watchOS.
 
@@ -32,7 +32,8 @@ After the fix, the app stayed open on the iPhone while songs were changed.
 
 The audio output button first showed the iPhone while the music played on a Mac, because it read the
 app's own output. It now shares the output of the Music app: on the iPhone it reported AirPlay, and
-its list showed the Mac as selected.
+its list showed the Mac as selected. A Bluetooth speaker appeared with its name. For some AirPlay
+outputs the system gives no name; the button then says "AirPlay device".
 
 The layout was also checked in the iPhone Simulator with sample data, including the sound and
 ECG charts and switching between Turkish and English.
