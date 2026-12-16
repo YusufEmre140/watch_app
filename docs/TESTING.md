@@ -30,6 +30,10 @@ The Music tab crashed on the iPhone whenever the song changed. Crash reports sho
 two Apple Music items was the cause, so the app now keeps its own copy of the song's details.
 After the fix, the app stayed open on the iPhone while songs were changed.
 
+The audio output button first showed the iPhone while the music played on a Mac, because it read the
+app's own output. It now shares the output of the Music app: on the iPhone it reported AirPlay, and
+its list showed the Mac as selected.
+
 The layout was also checked in the iPhone Simulator with sample data, including the sound and
 ECG charts and switching between Turkish and English.
 
@@ -72,6 +76,4 @@ Log of one connection:
   been checked with sample data.
 - The look of the sleep and history charts with real data: only checked in the Simulator with sample data.
 - The charging symbol has only been checked with sample data, not with the watch on its charger.
-- Choosing the audio output in the Music tab: the button asks the system for its list, but the
-  Simulator has no outputs to show.
 - How often watchOS runs the background updates while both apps are closed.
