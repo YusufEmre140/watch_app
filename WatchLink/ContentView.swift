@@ -15,6 +15,9 @@ struct ContentView: View {
                     InformationSection(info: manager.info)
                 }
                 if showsDevices { devices }
+                #if os(iOS)
+                if manager.pairedWatch != nil { WatchSettingsSection() }
+                #endif
                 Section {
                     if manager.pairedWatch != nil { ForgetButton(manager: manager) }
                     DisclosureGroup(L("Connection log")) { LogRows(entries: manager.log) }
@@ -49,7 +52,6 @@ struct ContentView: View {
                         .accessibilityHidden(true)
                     Text(watch.name)
                     Spacer()
-                    SignalBars(strength: watch.signalStrength)
                     Button(L("Connect")) { manager.connect(to: watch) }
                         .buttonStyle(.bordered)
                         .accessibilityLabel(L("Connect to %@", watch.name))
@@ -81,7 +83,6 @@ private struct ConnectionHeader: View {
             VStack(spacing: 4) {
                 Text(title).font(.title2.bold())
                 Text(detail).foregroundStyle(.secondary)
-                if isConnected { SignalBars(strength: manager.info.signalStrength, showsValue: true) }
             }
             .multilineTextAlignment(.center)
             if let message = manager.errorMessage {
@@ -172,40 +173,11 @@ private struct ConnectionHeader: View {
     }
 }
 
-/// Three steps are enough to tell whether the watch is close.
-private struct SignalBars: View {
-    let strength: Int?
-    var showsValue = false
-
-    var body: some View {
-        if let strength {
-            HStack(spacing: 6) {
-                Image(systemName: "cellularbars", variableValue: level(strength))
-                if showsValue { Text("\(strength) dBm").monospacedDigit() }
-            }
-            .font(.footnote)
-            .foregroundStyle(.secondary)
-            .accessibilityElement()
-            .accessibilityLabel(L("Signal strength"))
-            .accessibilityValue("\(strength) dBm")
-        }
-    }
-
-    private func level(_ strength: Int) -> Double {
-        switch strength {
-        case (-55)...: 1
-        case (-70)...: 0.7
-        case (-85)...: 0.45
-        default: 0.2
-        }
-    }
-}
-
 private struct InformationSection: View {
     let info: WatchInfo
 
     var body: some View {
-        Section(L("Information from the watch")) {
+        Section(L("About this watch")) {
             row("Manufacturer", info.manufacturer)
             row("Model", info.modelName)
             if info.modelName != info.model { row("Model identifier", info.model) }

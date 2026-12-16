@@ -7,7 +7,7 @@ Tested on 16 December 2026 with a Mac, an iPhone 16 Pro Max and an Apple Watch S
 `swift test` in `WatchCore`: 18 tests, 0 failures. They cover decoding of every value,
 rejection of malformed data, watch detection, the retry delays, remembering one watch, leaving
 out data from other devices, hourly ranges, sleep time, shortening an ECG recording and
-translatable messages. All 154 texts have a Turkish translation.
+translatable messages. All 164 texts have a Turkish translation.
 
 The app builds for macOS, iOS and watchOS.
 
@@ -41,7 +41,6 @@ were checked again and passed.
 | Scan | Passed: watch found in 2 to 3 seconds |
 | Connect | Passed: ready in about 4 to 5 seconds |
 | Read information | Passed: manufacturer `Apple Inc.`, model `Watch7,9` (Series 10) |
-| Signal strength | Passed: value keeps updating |
 | Refresh | Passed: values read again |
 | Disconnect | Passed: returns to the scan screen and does not reconnect |
 | Scan and connect again | Passed |

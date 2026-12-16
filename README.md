@@ -9,7 +9,7 @@ Written in Swift with SwiftUI and Apple's own frameworks, with no third-party pa
 *Pulsera* is Spanish for bracelet, and starts with the pulse it shows. The Xcode project and
 its folders keep the working name WatchLink.
 
-<img src="docs/screenshots/health.png" width="260" alt="Health tab in Turkish: activity rings and heart rate"> <img src="docs/screenshots/sleep-dark.png" width="260" alt="Health tab in English and dark mode: sleep and heart rate while asleep">
+<img src="docs/screenshots/health.png" width="260" alt="Health tab in Turkish: activity rings and heart rate"> <img src="docs/screenshots/sleep.png" width="260" alt="Health tab in Turkish: sleep and heart rate while asleep">
 
 *Sample data, not real measurements.*
 
@@ -20,6 +20,7 @@ its folders keep the working name WatchLink.
 - Finds nearby watches, connects over Bluetooth Low Energy and reads what they share
 - Belongs to one watch: the first one connected, until you choose a different one
 - Retries a lost connection, returns to the watch on the next launch and logs every step
+- On the iPhone: settings for the watch app, such as how often it updates
 
 **Health tab** (iPhone with an Apple Watch)
 

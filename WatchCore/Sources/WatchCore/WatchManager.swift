@@ -6,7 +6,6 @@ import os
 public struct DiscoveredWatch: Identifiable, Equatable {
     public let id: UUID
     public let name: String
-    public var signalStrength: Int?
     public var looksLikeWatch: Bool
 }
 
@@ -41,7 +40,6 @@ public final class WatchManager: NSObject {
 
     private static let lastWatchKey = "lastWatchID"
     private static let connectTimeout: TimeInterval = 15
-    private static let signalInterval: TimeInterval = 5
 
     @ObservationIgnored private var central: CBCentralManager?
     @ObservationIgnored private var peripherals: [UUID: CBPeripheral] = [:]
@@ -49,7 +47,6 @@ public final class WatchManager: NSObject {
     @ObservationIgnored private var currentName = ""
     @ObservationIgnored private var attempt = 0
     @ObservationIgnored private var pendingWork: DispatchWorkItem?
-    @ObservationIgnored private var signalTimer: Timer?
     @ObservationIgnored private var pendingServices = 0
     @ObservationIgnored private let policy = ReconnectPolicy()
     @ObservationIgnored private let logger = Logger(subsystem: "WatchLink", category: "Bluetooth")
@@ -67,13 +64,13 @@ public final class WatchManager: NSObject {
         state = .scanning
         if let pairedWatch {
             for peripheral in central.retrievePeripherals(withIdentifiers: [pairedWatch.id]) {
-                add(peripheral, name: pairedWatch.name, signal: nil, offersHeartRate: false)
+                add(peripheral, name: pairedWatch.name, offersHeartRate: false)
             }
         }
         // A watch already connected to this device may not advertise, so ask for those too.
         let services = GATT.services.map { CBUUID(string: $0) }
         for peripheral in central.retrieveConnectedPeripherals(withServices: services) {
-            add(peripheral, name: peripheral.name, signal: nil, offersHeartRate: false)
+            add(peripheral, name: peripheral.name, offersHeartRate: false)
         }
         central.scanForPeripherals(withServices: nil)
         record(Message("Scanning for watches"))
@@ -126,7 +123,6 @@ public final class WatchManager: NSObject {
     public func refresh() {
         guard let peripheral = current, peripheral.state == .connected else { return }
         record(Message("Refreshing values"))
-        peripheral.readRSSI()
         for characteristic in peripheral.services?.flatMap({ $0.characteristics ?? [] }) ?? []
         where characteristic.properties.contains(.read) {
             peripheral.readValue(for: characteristic)
@@ -158,7 +154,7 @@ public final class WatchManager: NSObject {
         let name = currentName
         record(Message("Connection lost"))
         record(reason)
-        stopTimers()
+        cancelPendingWork()
         attempt += 1
         guard let delay = policy.delay(beforeAttempt: attempt) else {
             release()
@@ -179,9 +175,6 @@ public final class WatchManager: NSObject {
         attempt = 0
         state = .connected(name)
         record(Message("Connected and ready"))
-        signalTimer = Timer.scheduledTimer(withTimeInterval: Self.signalInterval, repeats: true) {
-            [weak self] _ in self?.current?.readRSSI()
-        }
     }
 
     private func pairIfNeeded(with peripheral: CBPeripheral) {
@@ -193,17 +186,15 @@ public final class WatchManager: NSObject {
     }
 
     private func release() {
-        stopTimers()
+        cancelPendingWork()
         current?.delegate = nil
         current = nil
         info = WatchInfo()
     }
 
-    private func stopTimers() {
+    private func cancelPendingWork() {
         pendingWork?.cancel()
         pendingWork = nil
-        signalTimer?.invalidate()
-        signalTimer = nil
     }
 
     private func schedule(after delay: TimeInterval, _ action: @escaping () -> Void) {
@@ -213,17 +204,16 @@ public final class WatchManager: NSObject {
         DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: work)
     }
 
-    private func add(_ peripheral: CBPeripheral, name: String?, signal: Int?, offersHeartRate: Bool) {
+    private func add(_ peripheral: CBPeripheral, name: String?, offersHeartRate: Bool) {
         guard let name, !name.isEmpty,
               pairedWatch == nil || pairedWatch?.id == peripheral.identifier else { return }
         peripherals[peripheral.identifier] = peripheral
         let isWatch = WatchDetector.looksLikeWatch(name: name, offersHeartRate: offersHeartRate)
         if let index = watches.firstIndex(where: { $0.id == peripheral.identifier }) {
-            watches[index].signalStrength = signal ?? watches[index].signalStrength
             watches[index].looksLikeWatch = watches[index].looksLikeWatch || isWatch
         } else {
             watches.append(DiscoveredWatch(
-                id: peripheral.identifier, name: name, signalStrength: signal, looksLikeWatch: isWatch))
+                id: peripheral.identifier, name: name, looksLikeWatch: isWatch))
             if isWatch { record(Message("Found a watch")) }
         }
     }
@@ -269,8 +259,7 @@ extension WatchManager: CBCentralManagerDelegate {
     ) {
         let advertised = advertisementData[CBAdvertisementDataServiceUUIDsKey] as? [CBUUID] ?? []
         let name = peripheral.name ?? advertisementData[CBAdvertisementDataLocalNameKey] as? String
-        // 127 means "signal strength not available".
-        add(peripheral, name: name, signal: RSSI.intValue == 127 ? nil : RSSI.intValue,
+        add(peripheral, name: name,
             offersHeartRate: advertised.contains(CBUUID(string: GATT.heartRateService)))
     }
 
@@ -279,7 +268,6 @@ extension WatchManager: CBCentralManagerDelegate {
         UserDefaults.standard.set(peripheral.identifier.uuidString, forKey: Self.lastWatchKey)
         state = .readingServices(currentName)
         record(Message("Link established, discovering services"))
-        peripheral.readRSSI()
         // The connect timeout keeps running until discovery has finished.
         peripheral.discoverServices(GATT.services.map { CBUUID(string: $0) })
     }
@@ -347,11 +335,5 @@ extension WatchManager: CBPeripheralDelegate {
             record(description)
             if id == GATT.model { pairIfNeeded(with: peripheral) }
         }
-    }
-
-    public func peripheral(_ peripheral: CBPeripheral, didReadRSSI RSSI: NSNumber, error: Error?) {
-        guard peripheral === current, error == nil, RSSI.intValue != 127 else { return }
-        info.signalStrength = RSSI.intValue
-        info.lastUpdated = Date()
     }
 }

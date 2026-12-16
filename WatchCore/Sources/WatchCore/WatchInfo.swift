@@ -11,7 +11,6 @@ public struct WatchInfo: Equatable {
     public var batteryLevel: Int?
     public var heartRate: Int?
     public var watchTime: DateComponents?
-    public var signalStrength: Int?
     public var lastUpdated: Date?
 
     public init() {}

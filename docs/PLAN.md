@@ -21,7 +21,7 @@ The app is the BLE **central** (it scans and connects). The watch is the **perip
 
 1. **Check Bluetooth.** Wait until the radio is on and the user has given permission.
    Otherwise explain what is wrong.
-2. **Scan.** List nearby devices that look like watches, with signal strength.
+2. **Scan.** List nearby devices that look like watches.
    A switch shows every named device, for watches with an unusual name.
 3. **Connect.** Stop scanning and connect to the chosen watch. Give up after 15 seconds.
 4. **Discover.** Ask the watch for its services and their characteristics.
@@ -32,7 +32,6 @@ The app is the BLE **central** (it scans and connects). The watch is the **perip
 - **Unexpected disconnect:** retry up to 3 times, waiting 1, 2 and then 4 seconds.
 - **User disconnect:** do not retry.
 - **Bluetooth turned off:** clear the connection and show the reason.
-- **Signal strength:** read every 5 seconds while connected.
 - **Next launch:** reconnect to the last watch, unless the user disconnected from it.
 - **One watch only:** the first watch connected is remembered, and other watches are ignored
   until the user chooses to use a different one.
@@ -45,7 +44,6 @@ The app is the BLE **central** (it scans and connects). The watch is the **perip
 | Battery `180F` | `2A19` | Battery level |
 | Heart Rate `180D` | `2A37` | Live heart rate |
 | Current Time `1805` | `2A2B` | Time on the watch |
-| (radio) | RSSI | Signal strength |
 
 A watch only offers some of these. The app shows what it receives and nothing else.
 
@@ -60,12 +58,18 @@ connection is needed:
    are close. Only the watch paired with that iPhone can do this.
 3. If the iPhone app is closed, the latest values wait and are shown when it opens.
 4. Updates are automatic:
-   - every minute while the watch app is on screen
+   - every minute while the watch app is on screen (or every 5 or 15, if chosen)
    - when the iPhone app is opened, and every minute while it stays open; the request wakes
      the watch app if needed
    - every 15 minutes in the background, as a request: watchOS picks the real time to save battery
 
 The ECG recording is averaged from 512 to 128 values per second to keep the message small.
+
+## Settings
+
+The update frequency and what the watch app shows are chosen on the iPhone and sent together with
+the language. System settings such as watch faces or brightness are closed to other apps, so the
+Watch tab has a button that opens Apple's Watch app instead.
 
 ## Languages
 

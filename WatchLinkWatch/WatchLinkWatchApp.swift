@@ -48,11 +48,12 @@ private struct WatchView: View {
 
     var body: some View {
         let summary = model.snapshot.summary
+        let settings = SettingsStore.shared.value
         NavigationStack {
             ScrollView {
                 VStack(spacing: 10) {
                     heartRate(summary.heartRate)
-                    if let move = summary.move, let exercise = summary.exercise, let stand = summary.stand {
+                    if settings.showsRings, let move = summary.move, let exercise = summary.exercise, let stand = summary.stand {
                         HStack(spacing: 12) {
                             ActivityRings(move: move, exercise: exercise, stand: stand, lineWidth: 7)
                                 .frame(width: 68, height: 68)
@@ -65,7 +66,7 @@ private struct WatchView: View {
                         }
                         .tile()
                     }
-                    if let steps = summary.steps {
+                    if settings.showsSteps, let steps = summary.steps {
                         HStack {
                             Label(L("Steps"), systemImage: "figure.walk").foregroundStyle(.secondary)
                             Spacer()
@@ -103,7 +104,7 @@ private struct WatchView: View {
         .task(id: scenePhase) {
             while scenePhase == .active && !Task.isCancelled {
                 await model.refresh()
-                try? await Task.sleep(for: WatchModel.foregroundInterval)
+                try? await Task.sleep(for: SettingsStore.shared.value.pace.foreground)
             }
         }
     }

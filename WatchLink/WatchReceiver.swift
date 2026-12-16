@@ -11,25 +11,35 @@ final class WatchReceiver: NSObject {
     private(set) var snapshot: WatchSnapshot?
     private(set) var isWatchAppInstalled = true
 
-    /// How often new values are requested while the app is on screen.
-    static let requestInterval: Duration = .seconds(60)
-
     @ObservationIgnored private let logger = Logger(subsystem: "WatchLink", category: "Health")
 
+    let isDemo: Bool = {
+        #if DEBUG
+        UserDefaults.standard.bool(forKey: "demo")
+        #else
+        false
+        #endif
+    }()
+
     func start() {
-        guard WCSession.isSupported(), WCSession.default.delegate == nil else { return }
+        #if DEBUG
+        if isDemo { snapshot = .demo }
+        #endif
+        guard !isDemo, WCSession.isSupported(), WCSession.default.delegate == nil else { return }
         WCSession.default.delegate = self
         WCSession.default.activate()
     }
 
-    /// Asks the watch to measure again and tells it the language. A changed context makes
+    /// Asks the watch to measure again and tells it the language and settings. A changed context makes
     /// watchOS wake the watch app in the background if it is not running.
     func requestUpdate() {
         guard WCSession.default.activationState == .activated else { return }
-        try? WCSession.default.updateApplicationContext([
+        var context: [String: Any] = [
             AppLanguage.key: AppLanguage.shared.code,
             "requested": Date().timeIntervalSince1970,
-        ])
+        ]
+        context[SettingsStore.key] = SettingsStore.shared.data
+        try? WCSession.default.updateApplicationContext(context)
         logger.notice("Asked the watch for new values")
     }
 
@@ -53,9 +63,6 @@ final class WatchReceiver: NSObject {
         isWatchAppInstalled = WCSession.default.isWatchAppInstalled
     }
 
-    #if DEBUG
-    func show(_ demo: WatchSnapshot) { snapshot = demo }
-    #endif
 }
 
 extension WatchReceiver: WCSessionDelegate {

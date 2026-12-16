@@ -10,11 +10,6 @@ final class WatchModel: NSObject {
     private(set) var lastSent: Date?
     private(set) var errorMessage: String?
 
-    /// While the app is on screen. Most measurements are not recorded more often than this.
-    static let foregroundInterval: Duration = .seconds(60)
-    /// Asked for while the app is closed. watchOS decides when it really runs.
-    private static let backgroundInterval: TimeInterval = 15 * 60
-
     @ObservationIgnored private let health = HealthStore()
     @ObservationIgnored private var isAuthorized = false
     @ObservationIgnored private var refreshTask: Task<Void, Never>?
@@ -28,7 +23,7 @@ final class WatchModel: NSObject {
 
     func scheduleBackgroundRefresh() {
         WKApplication.shared().scheduleBackgroundRefresh(
-            withPreferredDate: Date() + Self.backgroundInterval, userInfo: nil) { _ in }
+            withPreferredDate: Date() + SettingsStore.shared.value.pace.background, userInfo: nil) { _ in }
     }
 
     /// Measures everything again and sends it. Calls made meanwhile wait for the same result.
@@ -75,8 +70,12 @@ final class WatchModel: NSObject {
         }
     }
 
-    private func receive(language: String?) async {
+    private func receive(language: String?, settings: Data?) async {
         if let language { AppLanguage.shared.code = language }
+        if let settings {
+            SettingsStore.shared.apply(settings)
+            scheduleBackgroundRefresh()
+        }
         await refresh()
     }
 }
@@ -86,14 +85,16 @@ extension WatchModel: WCSessionDelegate {
         _ session: WCSession, activationDidCompleteWith state: WCSessionActivationState, error: Error?
     ) {
         let language = session.receivedApplicationContext[AppLanguage.key] as? String
-        Task { await self.receive(language: language) }
+        let settings = session.receivedApplicationContext[SettingsStore.key] as? Data
+        Task { await self.receive(language: language, settings: settings) }
     }
 
-    /// The iPhone app was opened, or its language changed.
+    /// The iPhone app was opened, or its language or settings changed.
     nonisolated func session(
         _ session: WCSession, didReceiveApplicationContext applicationContext: [String: Any]
     ) {
         let language = applicationContext[AppLanguage.key] as? String
-        Task { await self.receive(language: language) }
+        let settings = applicationContext[SettingsStore.key] as? Data
+        Task { await self.receive(language: language, settings: settings) }
     }
 }

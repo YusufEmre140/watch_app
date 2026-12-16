@@ -3,16 +3,9 @@ import SwiftUI
 import WatchCore
 
 struct HealthView: View {
-    @State private var receiver = WatchReceiver()
-    @Environment(\.scenePhase) private var scenePhase
+    let receiver: WatchReceiver
 
-    private var isDemo: Bool {
-        #if DEBUG
-        UserDefaults.standard.bool(forKey: "demo")
-        #else
-        false
-        #endif
-    }
+    private var isDemo: Bool { receiver.isDemo }
 
     var body: some View {
         NavigationStack {
@@ -35,19 +28,6 @@ struct HealthView: View {
             .navigationTitle(L("Health"))
             .toolbar { LanguageMenu() }
         }
-        .onAppear {
-            #if DEBUG
-            if isDemo { return receiver.show(.demo) }
-            #endif
-            receiver.start()
-        }
-        .onChange(of: AppLanguage.shared.code) { receiver.requestUpdate() }
-        .task(id: scenePhase) {
-            while scenePhase == .active && !isDemo && !Task.isCancelled {
-                receiver.requestUpdate()
-                try? await Task.sleep(for: WatchReceiver.requestInterval)
-            }
-        }
     }
 
     private func dashboard(_ snapshot: WatchSnapshot) -> some View {
@@ -62,12 +42,6 @@ struct HealthView: View {
                 if let noise = data.noise { SoundCard(noise: noise, today: data.noiseToday) }
                 if let ecg = data.ecg { ECGCard(ecg: ecg) }
                 if !data.workouts.isEmpty { WorkoutsCard(workouts: data.workouts) }
-                Text(L("Values your watch has not measured are left out. If one is missing, check its access on the watch under Settings, Health, Apps, Pulsera."))
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 18)
-                    .padding(.top, 4)
             }
             .frame(maxWidth: 640)
             .padding(.horizontal, 16)
