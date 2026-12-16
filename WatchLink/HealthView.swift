@@ -26,8 +26,8 @@ struct HealthView: View {
                         Label("Waiting for Your Watch", systemImage: "applewatch.radiowaves.left.and.right")
                     } description: {
                         Text(receiver.errorMessage ?? (receiver.isWatchAppInstalled
-                            ? "Open WatchLink on your watch and allow access to your health data."
-                            : "Install WatchLink on your watch first."))
+                            ? "Open Pulsera on your watch and allow access to your health data."
+                            : "Install Pulsera on your watch first."))
                     } actions: {
                         if receiver.isWatchAppInstalled { liveButton(isLive: false) }
                     }
@@ -81,7 +81,7 @@ struct HealthView: View {
             } header: {
                 Text("Your watch")
             } footer: {
-                Text("Live mode stops after 10 minutes to protect the watch's battery. To update without it, open WatchLink on the watch.")
+                Text("Live mode stops after 10 minutes to protect the watch's battery. To update without it, open Pulsera on the watch.")
             }
             Section("Activity today") {
                 if let move = data.move, let exercise = data.exercise, let stand = data.stand {
@@ -132,7 +132,7 @@ struct HealthView: View {
             }
             Section {
             } footer: {
-                Text("Measured and sent by your watch. If everything is missing, allow access on the watch under Settings, Health, Apps, WatchLink.")
+                Text("Measured and sent by your watch. If everything is missing, allow access on the watch under Settings, Health, Apps, Pulsera.")
             }
         }
         .refreshable { receiver.requestUpdate() }

@@ -31,7 +31,7 @@ struct ContentView: View {
                 LogSection(entries: manager.log)
             }
             .formStyle(.grouped)
-            .navigationTitle("WatchLink")
+            .navigationTitle("Pulsera")
         }
     }
 }

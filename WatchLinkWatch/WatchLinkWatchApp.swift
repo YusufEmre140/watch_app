@@ -56,7 +56,7 @@ private struct WatchView: View {
                     Text("Sent at \(sent, style: .time)").font(.caption).foregroundStyle(.secondary)
                 }
             }
-            .navigationTitle("WatchLink")
+            .navigationTitle("Pulsera")
         }
     }
 }

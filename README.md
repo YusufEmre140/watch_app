@@ -1,8 +1,13 @@
-# WatchLink
+# Pulsera
+
+<img src="WatchLink/Assets.xcassets/AppIcon.appiconset/mac-256.png" width="128" alt="Pulsera app icon">
 
 An iPhone app that connects to a smartwatch over Bluetooth and shows its information, with a
 companion app for Apple Watch that sends health measurements straight from the watch.
 Written in Swift with SwiftUI and Apple's own frameworks, with no third-party packages.
+
+*Pulsera* is Spanish for bracelet, and starts with the pulse it shows. The Xcode project and
+its folders keep the working name WatchLink.
 
 ## Features
 
@@ -45,6 +50,7 @@ With a free Apple account, an installed app works for 7 days and then has to be 
 | `WatchCore/` | Bluetooth connection, data decoding, calculations and unit tests |
 | `WatchLink/` | iPhone and Mac app |
 | `WatchLinkWatch/` | Apple Watch app |
+| `docs/icon/` | The script that draws the app icon |
 | `Shared/` | The data the watch sends to the iPhone |
 
 Run the unit tests with `cd WatchCore && swift test`.
