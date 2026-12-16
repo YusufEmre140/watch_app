@@ -72,4 +72,6 @@ Log of one connection:
   been checked with sample data.
 - The look of the sleep and history charts with real data: only checked in the Simulator with sample data.
 - The charging symbol has only been checked with sample data, not with the watch on its charger.
+- Choosing the audio output in the Music tab: the button asks the system for its list, but the
+  Simulator has no outputs to show.
 - How often watchOS runs the background updates while both apps are closed.
