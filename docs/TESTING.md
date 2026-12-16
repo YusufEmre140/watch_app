@@ -23,6 +23,7 @@ The app builds for macOS, iOS and watchOS.
 
 The Music tab crashed on the iPhone whenever the song changed. Crash reports showed that comparing
 two Apple Music items was the cause, so the app now keeps its own copy of the song's details.
+After the fix, the app stayed open on the iPhone while songs were changed.
 
 The layout was also checked in the iPhone Simulator with sample data, including the sound and
 ECG charts and switching between Turkish and English.
