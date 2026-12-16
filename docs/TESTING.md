@@ -7,7 +7,7 @@ Tested on 16 December 2026 with a Mac, an iPhone 16 Pro Max and an Apple Watch S
 `swift test` in `WatchCore`: 18 tests, 0 failures. They cover decoding of every value,
 rejection of malformed data, watch detection, the retry delays, remembering one watch, leaving
 out data from other devices, hourly ranges, sleep time, shortening an ECG recording and
-translatable messages. All 162 texts have a Turkish translation.
+translatable messages. All 159 texts have a Turkish translation.
 
 The app builds for macOS, iOS and watchOS.
 
@@ -65,5 +65,8 @@ Log of one connection:
 - The Watch tab on the iPhone, and choosing a different watch.
 - The version with sound level, ECG, music and languages is installed on both devices, but its
   new parts have only been checked in the Simulator with sample data.
+- ECG, sound level, time in daylight, walking heart rate, wrist temperature, cardio fitness and
+  workouts: the test watch gave the app no such records, so the app leaves them out. They have only
+  been checked with sample data.
 - The sleep heart rate chart has only been checked in the Simulator with sample data.
 - How often watchOS runs the background updates while both apps are closed.

@@ -36,7 +36,20 @@ struct HealthView: View {
         }
         .onAppear {
             #if DEBUG
-            if isDemo { return receiver.show(.demo) }
+            if isDemo {
+                var demo = WatchSnapshot.demo
+                // `-partial YES` leaves out what some watches do not measure.
+                if UserDefaults.standard.bool(forKey: "partial") {
+                    demo.summary.ecg = nil
+                    demo.summary.noise = nil
+                    demo.summary.daylight = nil
+                    demo.summary.workouts = []
+                    demo.summary.wristTemperature = nil
+                    demo.summary.cardioFitness = nil
+                    demo.summary.walkingHeartRate = nil
+                }
+                return receiver.show(demo)
+            }
             #endif
             receiver.start()
         }
@@ -95,8 +108,8 @@ struct HealthView: View {
                     number($0, digits: 1) + " VO₂ max"
                 }
             }
-            Section {
-                if let ecg = data.ecg {
+            if let ecg = data.ecg {
+                Section {
                     LabeledContent {
                         VStack(alignment: .trailing) {
                             Text(L(ecg.result))
@@ -108,84 +121,95 @@ struct HealthView: View {
                             .dateTime.day().month().year().hour().minute().locale(locale)))
                     }
                     if !ecg.microvolts.isEmpty { ECGChart(ecg: ecg) }
-                } else {
-                    Text(L("No ECG recording")).foregroundStyle(.secondary)
-                }
-            } header: {
-                Text(L("Last ECG"))
-            } footer: {
-                Text(L("Record an ECG with the ECG app on your watch, then open Pulsera there. This is not a diagnosis."))
+                } header: {
+                    Text(L("Last ECG"))
+                } footer: {
+                    Text(L("Record an ECG with the ECG app on your watch, then open Pulsera there. This is not a diagnosis."))
             }
-            Section(L("Sound around you")) {
-                reading("Sound level", "ear", data.noise) { number($0) + " dB" }
-                if !data.noiseToday.isEmpty {
-                    HourlyRangeChart(ranges: data.noiseToday, unit: "dB", color: .orange)
-                }
             }
-            Section(L("Last sleep")) {
-                if let start = data.sleepStart, let end = data.sleepEnd, start < end {
-                    row("Time asleep", "clock", (start..<end).formatted(
-                        Date.IntervalFormatStyle(
-                            date: .abbreviated, time: .shortened, locale: locale)))
-                }
-                row("Asleep", "bed.double.fill", data.sleep.map(duration))
-                row("Deep", "moon.zzz", data.deepSleep.map(duration))
-                row("REM", "moon.stars", data.remSleep.map(duration))
-                if !data.sleepHeartRate.isEmpty {
-                    SleepHeartRateChart(hours: data.sleepHeartRate)
+            if data.noise != nil {
+                Section(L("Sound around you")) {
+                    reading("Sound level", "ear", data.noise) { number($0) + " dB" }
+                    if !data.noiseToday.isEmpty {
+                        HourlyRangeChart(ranges: data.noiseToday, unit: "dB", color: .orange)
+                    }
                 }
             }
-            Section(L("Body")) {
-                reading("Blood oxygen", "lungs", data.bloodOxygen) { L("%@%%", number($0 * 100)) }
-                reading("Respiratory rate", "wind", data.respiratoryRate) {
-                    L("%@ breaths/min", number($0, digits: 1))
-                }
-                reading("Wrist temperature", "thermometer.medium", data.wristTemperature) {
-                    number($0, digits: 1) + " °C"
+            if data.sleep != nil {
+                Section(L("Last sleep")) {
+                    if let start = data.sleepStart, let end = data.sleepEnd, start < end {
+                        row("Time asleep", "clock", (start..<end).formatted(
+                            Date.IntervalFormatStyle(
+                                date: .abbreviated, time: .shortened, locale: locale)))
+                    }
+                    row("Asleep", "bed.double.fill", data.sleep.map(duration))
+                    row("Deep", "moon.zzz", data.deepSleep.map(duration))
+                    row("REM", "moon.stars", data.remSleep.map(duration))
+                    if !data.sleepHeartRate.isEmpty {
+                        SleepHeartRateChart(hours: data.sleepHeartRate)
+                    }
                 }
             }
-            Section(L("Recent workouts")) {
-                if data.workouts.isEmpty { Text(L("No workouts")).foregroundStyle(.secondary) }
-                ForEach(data.workouts) { workout in
-                    LabeledContent {
-                        VStack(alignment: .trailing) {
-                            Text(duration(workout.duration))
-                            if let calories = workout.calories { Text(number(calories) + " kcal").font(.caption) }
+            if data.bloodOxygen != nil || data.respiratoryRate != nil || data.wristTemperature != nil {
+                Section(L("Body")) {
+                    reading("Blood oxygen", "lungs", data.bloodOxygen) { L("%@%%", number($0 * 100)) }
+                    reading("Respiratory rate", "wind", data.respiratoryRate) {
+                        L("%@ breaths/min", number($0, digits: 1))
+                    }
+                    reading("Wrist temperature", "thermometer.medium", data.wristTemperature) {
+                        number($0, digits: 1) + " °C"
+                    }
+                }
+            }
+            if !data.workouts.isEmpty {
+                Section(L("Recent workouts")) {
+                    ForEach(data.workouts) { workout in
+                        LabeledContent {
+                            VStack(alignment: .trailing) {
+                                Text(duration(workout.duration))
+                                if let calories = workout.calories { Text(number(calories) + " kcal").font(.caption) }
+                            }
+                        } label: {
+                            Text(L(workout.name))
+                            Text(workout.start.formatted(.dateTime.day().month().hour().minute().locale(locale)))
                         }
-                    } label: {
-                        Text(L(workout.name))
-                        Text(workout.start.formatted(.dateTime.day().month().hour().minute().locale(locale)))
                     }
                 }
             }
             Section {
             } footer: {
-                Text(L("Measured and sent by your watch. If everything is missing, allow access on the watch under Settings, Health, Apps, Pulsera."))
+                Text(L("Measured and sent by your watch. Values it has not measured are left out. If one is missing, check its access on the watch under Settings, Health, Apps, Pulsera."))
             }
         }
         .refreshable { receiver.requestUpdate() }
     }
 
+    /// Values the watch has not measured are left out, here and in `reading`.
+    @ViewBuilder
     private func row(_ title: String, _ icon: String, _ value: String?) -> some View {
-        LabeledContent {
-            Text(value ?? L("No data")).monospacedDigit()
-        } label: {
-            Label(L(title), systemImage: icon)
+        if let value {
+            LabeledContent {
+                Text(value).monospacedDigit()
+            } label: {
+                Label(L(title), systemImage: icon)
+            }
         }
     }
 
+    @ViewBuilder
     private func reading(
         _ title: String, _ icon: String, _ reading: HealthSummary.Reading?, format: (Double) -> String
     ) -> some View {
-        LabeledContent {
-            VStack(alignment: .trailing) {
-                Text(reading.map { format($0.value) } ?? L("No data")).monospacedDigit()
-                if let date = reading?.date {
-                    Text(date.formatted(.relative(presentation: .named).locale(locale))).font(.caption)
+        if let reading {
+            LabeledContent {
+                VStack(alignment: .trailing) {
+                    Text(format(reading.value)).monospacedDigit()
+                    Text(reading.date.formatted(.relative(presentation: .named).locale(locale)))
+                        .font(.caption)
                 }
+            } label: {
+                Label(L(title), systemImage: icon)
             }
-        } label: {
-            Label(L(title), systemImage: icon)
         }
     }
 

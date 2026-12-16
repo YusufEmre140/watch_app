@@ -25,6 +25,7 @@ its folders keep the working name WatchLink.
 - The last recording made with the watch's ECG app, drawn on ECG paper
 - New values arrive by themselves: every minute while the iPhone or the watch app is open, and
   in the background when watchOS allows it
+- Values the watch has not measured are left out, and appear once it measures them
 - Measurements are read on the watch. The iPhone's own health records are never read,
   and nothing leaves your devices
 

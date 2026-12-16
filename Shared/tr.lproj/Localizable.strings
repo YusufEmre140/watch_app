@@ -102,7 +102,6 @@
 "Highest" = "En yüksek";
 "Last ECG" = "Son EKG";
 "Result" = "Sonuç";
-"No ECG recording" = "EKG kaydı yok";
 "ECG recording, %@ seconds" = "EKG kaydı, %@ saniye";
 "Record an ECG with the ECG app on your watch, then open Pulsera there. This is not a diagnosis." = "Saatinizdeki EKG uygulamasıyla kayıt alın, sonra saatte Pulsera'yı açın. Bu bir teşhis değildir.";
 "Sinus rhythm" = "Sinüs ritmi";
@@ -122,9 +121,6 @@
 "%@ breaths/min" = "%@ soluk/dk";
 "Wrist temperature" = "Bilek sıcaklığı";
 "Recent workouts" = "Son antrenmanlar";
-"No workouts" = "Antrenman yok";
-"No data" = "Veri yok";
-"Measured and sent by your watch. If everything is missing, allow access on the watch under Settings, Health, Apps, Pulsera." = "Saatiniz tarafından ölçüldü ve gönderildi. Hiçbir veri yoksa saatte Ayarlar, Sağlık, Uygulamalar, Pulsera bölümünden izin verin.";
 "Walking" = "Yürüyüş";
 "Running" = "Koşu";
 "Cycling" = "Bisiklet";
@@ -160,3 +156,4 @@
 "Average" = "Ortalama";
 "Heart rate while asleep, average of each hour (bpm)" = "Uyurken nabız, her saatin ortalaması (atım/dk)";
 "%@: average %@, lowest %@, highest %@" = "%@: ortalama %@, en düşük %@, en yüksek %@";
+"Measured and sent by your watch. Values it has not measured are left out. If one is missing, check its access on the watch under Settings, Health, Apps, Pulsera." = "Saatiniz tarafından ölçüldü ve gönderildi. Ölçmediği değerler gösterilmez. Eksik bir veri varsa saatte Ayarlar, Sağlık, Uygulamalar, Pulsera bölümünden iznini kontrol edin.";
