@@ -34,7 +34,7 @@ struct HourlyRangeChart: View {
                 .accessibilityValue("\(range.low)–\(range.high) \(unit)")
             }
             .chartXScale(domain: day...(day + 86400))
-            .chartYScale(domain: .automatic(includesZero: false))
+            .chartYScale(domain: scale)
             .chartXAxis {
                 AxisMarks(values: .stride(by: .hour, count: 6)) {
                     AxisGridLine()
@@ -45,6 +45,13 @@ struct HourlyRangeChart: View {
             .frame(height: 150)
         }
         .padding(.vertical, 4)
+    }
+
+    /// From just below the lowest to just above the highest value, in steps of 20.
+    private var scale: ClosedRange<Int> {
+        let low = (ranges.map(\.low).min() ?? 0) - 1
+        let high = (ranges.map(\.high).max() ?? 0) + 1
+        return max(low / 20 * 20, 0)...((high / 20 + 1) * 20)
     }
 
     private var caption: String {

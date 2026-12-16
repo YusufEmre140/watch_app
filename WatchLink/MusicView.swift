@@ -24,6 +24,17 @@ final class MusicModel {
             length = Playback.position(item.playbackDuration, in: .greatestFiniteMagnitude)
             cover = item.artwork?.image(at: CGSize(width: 600, height: 600))
         }
+
+        #if DEBUG
+        /// For checking the layout in the Simulator, which has no music.
+        init(demoCover: UIImage) {
+            title = "Sample Song"
+            artist = "Sample Artist"
+            album = "Sample Album"
+            length = 214
+            cover = demoCover
+        }
+        #endif
     }
 
     private(set) var song: Song?
@@ -33,6 +44,18 @@ final class MusicModel {
     @ObservationIgnored private var player: MPMusicPlayerController?
 
     func start() async {
+        #if DEBUG
+        if UserDefaults.standard.bool(forKey: "demo") {
+            song = Song(demoCover: UIGraphicsImageRenderer(size: CGSize(width: 300, height: 300)).image { drawing in
+                for (index, color) in [UIColor.systemIndigo, .systemTeal, .systemOrange].enumerated() {
+                    color.setFill()
+                    drawing.fill(CGRect(x: 0, y: index * 100, width: 300, height: 100))
+                }
+            })
+            isPlaying = true
+            return
+        }
+        #endif
         guard player == nil else { return update() }
         let status = await MPMediaLibrary.requestAuthorization()
         isDenied = status != .authorized
@@ -64,6 +87,7 @@ struct MusicView: View {
     @State private var music = MusicModel()
     /// Where the finger is while dragging the slider.
     @State private var dragged: TimeInterval?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         NavigationStack {
@@ -80,6 +104,7 @@ struct MusicView: View {
                 }
             }
             .navigationTitle(L("Music"))
+            .navigationBarTitleDisplayMode(music.song == nil ? .large : .inline)
             .toolbar { LanguageMenu() }
         }
         .task { await music.start() }
@@ -98,67 +123,111 @@ struct MusicView: View {
     }
 
     private func nowPlaying(_ song: MusicModel.Song) -> some View {
-        VStack(spacing: 24) {
-            Group {
-                if let cover = song.cover {
-                    Image(uiImage: cover).resizable().scaledToFit()
-                } else {
-                    Image(systemName: "music.note").font(.system(size: 80))
-                        .foregroundStyle(.secondary)
-                        .frame(width: 260, height: 260).background(.quaternary)
-                }
-            }
-            .frame(maxWidth: 260, maxHeight: 260)
-            .clipShape(.rect(cornerRadius: 16))
-            .accessibilityHidden(true)
+        VStack(spacing: 28) {
+            Spacer(minLength: 0)
+            cover(song.cover)
+                .scaleEffect(music.isPlaying || reduceMotion ? 1 : 0.88)
+                .animation(.spring(duration: 0.4), value: music.isPlaying)
             VStack(spacing: 4) {
                 Text(song.title ?? L("Unknown song")).font(.title2.bold())
-                Text(song.artist ?? "")
-                Text(song.album ?? "").font(.subheadline).foregroundStyle(.secondary)
+                Text([song.artist, song.album].compactMap { $0 }.joined(separator: " · "))
+                    .foregroundStyle(.secondary)
             }
+            .lineLimit(2)
             .multilineTextAlignment(.center)
-            TimelineView(.periodic(from: .now, by: 1)) { _ in
-                let position = dragged ?? music.position
-                VStack {
-                    Slider(
-                        value: Binding(get: { position }, set: { dragged = $0 }),
-                        in: 0...max(music.length, 1)
-                    ) {
-                        Text(L("Position"))
-                    } onEditingChanged: { isDragging in
-                        if !isDragging, let target = dragged {
-                            music.seek(to: target)
-                            dragged = nil
-                        }
-                    }
-                    .accessibilityValue(time(position))
-                    .disabled(music.length == 0)
-                    HStack {
-                        Text(time(position))
-                        Spacer()
-                        Text(time(music.length))
-                    }
-                    .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
-                }
-            }
-            HStack(spacing: 18) {
+            progress
+            HStack {
                 control("Previous", "backward.fill", music.previous)
+                Spacer()
                 control("Back 10 seconds", "gobackward.10") { music.seek(to: music.position - 10) }
-                control(music.isPlaying ? "Pause" : "Play",
-                        music.isPlaying ? "pause.fill" : "play.fill", music.playOrPause)
-                    .font(.largeTitle)
+                Spacer()
+                Button(action: music.playOrPause) {
+                    Image(systemName: music.isPlaying ? "pause.fill" : "play.fill")
+                        .font(.title)
+                        .foregroundStyle(.white)
+                        .contentTransition(.symbolEffect(.replace))
+                        .frame(width: 76, height: 76)
+                        .background(Color(red: 0.88, green: 0.14, blue: 0.30), in: .circle)
+                }
+                .accessibilityLabel(L(music.isPlaying ? "Pause" : "Play"))
+                Spacer()
                 control("Forward 10 seconds", "goforward.10") { music.seek(to: music.position + 10) }
+                Spacer()
                 control("Next", "forward.fill", music.next)
             }
-            .font(.title)
+            Spacer(minLength: 0)
         }
-        .padding(32)
+        .padding(.horizontal, 28)
+        .frame(maxWidth: 480)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background { backdrop(song.cover) }
+    }
+
+    private func cover(_ image: UIImage?) -> some View {
+        Color.clear
+            .aspectRatio(1, contentMode: .fit)
+            .overlay {
+                if let image {
+                    Image(uiImage: image).resizable().scaledToFill()
+                } else {
+                    ZStack {
+                        Rectangle().fill(.quaternary)
+                        Image(systemName: "music.note").font(.system(size: 72)).foregroundStyle(.secondary)
+                    }
+                }
+            }
+            .clipShape(.rect(cornerRadius: 20))
+            .shadow(color: .black.opacity(0.25), radius: 24, y: 12)
+            .frame(maxWidth: 320)
+            .accessibilityHidden(true)
+    }
+
+    /// The cover, blurred until only its colors are left.
+    private func backdrop(_ image: UIImage?) -> some View {
+        Color(.systemBackground)
+            .overlay {
+                if let image {
+                    Image(uiImage: image).resizable().scaledToFill().blur(radius: 60)
+                }
+            }
+            .overlay(.regularMaterial)
+            .clipped()
+            .ignoresSafeArea()
+            .accessibilityHidden(true)
+    }
+
+    private var progress: some View {
+        TimelineView(.periodic(from: .now, by: 1)) { _ in
+            let position = dragged ?? music.position
+            VStack(spacing: 4) {
+                Slider(
+                    value: Binding(get: { position }, set: { dragged = $0 }),
+                    in: 0...max(music.length, 1)
+                ) {
+                    Text(L("Position"))
+                } onEditingChanged: { isDragging in
+                    if !isDragging, let target = dragged {
+                        music.seek(to: target)
+                        dragged = nil
+                    }
+                }
+                .accessibilityValue(time(position))
+                .disabled(music.length == 0)
+                HStack {
+                    Text(time(position))
+                    Spacer()
+                    Text("−" + time(music.length - position))
+                }
+                .font(.footnote.monospacedDigit()).foregroundStyle(.secondary)
+            }
+        }
     }
 
     private func control(_ name: String, _ icon: String, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Image(systemName: icon).frame(minWidth: 44, minHeight: 44)
+            Image(systemName: icon).font(.title2).frame(width: 44, height: 44)
         }
+        .foregroundStyle(.primary)
         .accessibilityLabel(L(name))
     }
 

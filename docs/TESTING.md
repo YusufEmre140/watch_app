@@ -7,7 +7,7 @@ Tested on 16 December 2026 with a Mac, an iPhone 16 Pro Max and an Apple Watch S
 `swift test` in `WatchCore`: 18 tests, 0 failures. They cover decoding of every value,
 rejection of malformed data, watch detection, the retry delays, remembering one watch, leaving
 out data from other devices, hourly ranges, sleep time, shortening an ECG recording and
-translatable messages. All 159 texts have a Turkish translation.
+translatable messages. All 154 texts have a Turkish translation.
 
 The app builds for macOS, iOS and watchOS.
 
@@ -20,6 +20,7 @@ The app builds for macOS, iOS and watchOS.
 | Values requested by the iPhone app | Passed: the watch answered in about half a second |
 | The same with the watch app stopped | Passed: new values arrived after about 34 seconds |
 | The same right after installing, before the watch app was opened once | No answer within 25 seconds; it works after opening it once |
+| Watch tab on the iPhone | Passed: connected and read the manufacturer and model |
 | Move calories just after midnight | Fixed: an old 0 stayed on screen, so values are now requested every minute instead of every 5 |
 
 The Music tab crashed on the iPhone whenever the song changed. Crash reports showed that comparing
@@ -32,6 +33,8 @@ ECG charts and switching between Turkish and English.
 ## Bluetooth on the real watch (Mac app)
 
 These were run before the app was limited to one watch.
+After the redesign, connecting, disconnecting and connecting to the paired watch with one press
+were checked again and passed.
 
 | Step | Result |
 | --- | --- |
@@ -62,7 +65,7 @@ Log of one connection:
 - Battery, heart rate and time over standard Bluetooth services: this watch does not offer
   them that way, so only their decoding is tested.
 - Retrying after an unexpected disconnect: only the retry delays are tested.
-- The Watch tab on the iPhone, and choosing a different watch.
+- Choosing a different watch.
 - The version with sound level, ECG, music and languages is installed on both devices, but its
   new parts have only been checked in the Simulator with sample data.
 - ECG, sound level, time in daylight, walking heart rate, wrist temperature, cardio fitness and

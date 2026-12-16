@@ -44,26 +44,58 @@ final class AppDelegate: NSObject, WKApplicationDelegate {
 private struct WatchView: View {
     let model: WatchModel
     @Environment(\.scenePhase) private var scenePhase
+    @State private var isSending = false
 
     var body: some View {
         let summary = model.snapshot.summary
         NavigationStack {
-            List {
-                VStack(alignment: .leading) {
-                    Label(
-                        summary.heartRate.map { L("%@ bpm", String(Int($0.value.rounded()))) } ?? L("No heart rate"),
-                        systemImage: "heart.fill")
-                        .font(.title3.monospacedDigit())
-                    if let date = summary.heartRate?.date {
-                        Text(date, style: .time).font(.caption).foregroundStyle(.secondary)
+            ScrollView {
+                VStack(spacing: 10) {
+                    heartRate(summary.heartRate)
+                    if let move = summary.move, let exercise = summary.exercise, let stand = summary.stand {
+                        HStack(spacing: 12) {
+                            ActivityRings(move: move, exercise: exercise, stand: stand, lineWidth: 7)
+                                .frame(width: 68, height: 68)
+                            VStack(alignment: .leading, spacing: 2) {
+                                goal(move, "kcal", .move, "Move")
+                                goal(exercise, L("min"), .exercise, "Exercise")
+                                goal(stand, L("h"), .stand, "Stand")
+                            }
+                            Spacer(minLength: 0)
+                        }
+                        .tile()
                     }
-                }
-                if let steps = summary.steps { LabeledContent(L("Steps"), value: steps, format: .number.precision(.fractionLength(0))) }
-                Button(L("Send to iPhone")) { Task { await model.refresh() } }
-                if let error = model.errorMessage {
-                    Text(error).font(.caption)
-                } else if let sent = model.lastSent {
-                    Text(L("Sent at %@", sent.formatted(date: .omitted, time: .shortened))).font(.caption).foregroundStyle(.secondary)
+                    if let steps = summary.steps {
+                        HStack {
+                            Label(L("Steps"), systemImage: "figure.walk").foregroundStyle(.secondary)
+                            Spacer()
+                            Text(steps.formatted(.number.precision(.fractionLength(0))
+                                .locale(AppLanguage.shared.locale)))
+                                .font(.system(.title3, design: .rounded, weight: .bold))
+                        }
+                        .tile()
+                    }
+                    Button {
+                        Task {
+                            isSending = true
+                            await model.refresh()
+                            isSending = false
+                        }
+                    } label: {
+                        Label(L("Send to iPhone"), systemImage: "arrow.up.circle.fill")
+                    }
+                    .tint(.accentColor)
+                    .disabled(isSending)
+                    Group {
+                        if let error = model.errorMessage {
+                            Text(error)
+                        } else if let sent = model.lastSent {
+                            Text(L("Sent at %@", sent.formatted(Date.FormatStyle(
+                                date: .omitted, time: .shortened, locale: AppLanguage.shared.locale))))
+                        }
+                    }
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
                 }
             }
             .navigationTitle("Pulsera")
@@ -74,5 +106,54 @@ private struct WatchView: View {
                 try? await Task.sleep(for: WatchModel.foregroundInterval)
             }
         }
+    }
+
+    private func heartRate(_ reading: HealthSummary.Reading?) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: "heart.fill").font(.title3)
+                .foregroundStyle(Color.accentColor).accessibilityHidden(true)
+            if let reading {
+                Text(String(Int(reading.value.rounded())))
+                    .font(.system(.largeTitle, design: .rounded, weight: .bold))
+                    .contentTransition(.numericText())
+                VStack(alignment: .leading) {
+                    Text(L("bpm"))
+                    Text(reading.date.formatted(Date.FormatStyle(
+                        date: .omitted, time: .shortened, locale: AppLanguage.shared.locale)))
+                }
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+            } else {
+                Text(L("No heart rate"))
+            }
+            Spacer(minLength: 0)
+        }
+        .lineLimit(1)
+        .minimumScaleFactor(0.7)
+        .monospacedDigit()
+        .accessibilityElement(children: .combine)
+        .tile()
+    }
+
+    private func goal(
+        _ ring: HealthSummary.Ring, _ unit: String, _ color: Color, _ name: String
+    ) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 3) {
+            Text("\(Int(ring.value))").font(.system(.body, design: .rounded, weight: .semibold))
+                .foregroundStyle(color)
+            Text("/\(Int(ring.goal)) \(unit)").font(.footnote).foregroundStyle(.secondary)
+        }
+        .lineLimit(1)
+        .minimumScaleFactor(0.7)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(L(name) + " \(Int(ring.value)) / \(Int(ring.goal)) \(unit)")
+    }
+}
+
+private extension View {
+    func tile() -> some View {
+        padding(10)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(.white.opacity(0.11), in: .rect(cornerRadius: 16))
     }
 }

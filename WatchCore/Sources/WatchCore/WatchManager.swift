@@ -92,6 +92,16 @@ public final class WatchManager: NSObject {
         begin(peripheral, name: watch.name)
     }
 
+    /// Connects to the watch this app belongs to, without a scan. If the system no longer knows
+    /// it, a scan is started instead.
+    public func connectToPairedWatch() {
+        guard let central, central.state == .poweredOn, current == nil, let pairedWatch else { return }
+        guard let peripheral = central.retrievePeripherals(withIdentifiers: [pairedWatch.id]).first
+        else { return startScan() }
+        attempt = 0
+        begin(peripheral, name: pairedWatch.name)
+    }
+
     /// Disconnects on the user's request, so the app does not reconnect by itself.
     public func disconnect() {
         guard let peripheral = current else { return }

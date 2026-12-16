@@ -9,6 +9,10 @@ Written in Swift with SwiftUI and Apple's own frameworks, with no third-party pa
 *Pulsera* is Spanish for bracelet, and starts with the pulse it shows. The Xcode project and
 its folders keep the working name WatchLink.
 
+<img src="docs/screenshots/health.png" width="260" alt="Health tab in Turkish: activity rings and heart rate"> <img src="docs/screenshots/sleep-dark.png" width="260" alt="Health tab in English and dark mode: sleep and heart rate while asleep">
+
+*Sample data, not real measurements.*
+
 ## Features
 
 **Watch tab** (iPhone and Mac)

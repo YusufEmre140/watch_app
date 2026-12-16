@@ -33,6 +33,15 @@ final class WatchReceiver: NSObject {
         logger.notice("Asked the watch for new values")
     }
 
+    /// For pull to refresh: waits until new values arrive, but no longer than five seconds.
+    func refresh() async {
+        let previous = snapshot?.date
+        requestUpdate()
+        for _ in 0..<25 where snapshot?.date == previous {
+            try? await Task.sleep(for: .milliseconds(200))
+        }
+    }
+
     private func receive(_ data: Data) {
         guard let new = try? JSONDecoder().decode(WatchSnapshot.self, from: data),
               new.date > snapshot?.date ?? .distantPast else { return }
