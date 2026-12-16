@@ -8,7 +8,25 @@ import WatchCore
 @MainActor
 @Observable
 final class MusicModel {
-    private(set) var song: MPMediaItem?
+    /// A copy of the song's details. Keeping the MPMediaItem itself crashes: observation compares
+    /// the old item with the new one, and MediaPlayer's comparison fails on an item it has dropped.
+    struct Song {
+        let title: String?
+        let artist: String?
+        let album: String?
+        let length: TimeInterval
+        let cover: UIImage?
+
+        init(_ item: MPMediaItem) {
+            title = item.title
+            artist = item.artist
+            album = item.albumTitle
+            length = Playback.position(item.playbackDuration, in: .greatestFiniteMagnitude)
+            cover = item.artwork?.image(at: CGSize(width: 600, height: 600))
+        }
+    }
+
+    private(set) var song: Song?
     private(set) var isPlaying = false
     private(set) var isDenied = false
 
@@ -26,11 +44,11 @@ final class MusicModel {
 
     func update() {
         guard let player else { return }
-        song = player.nowPlayingItem
+        song = player.nowPlayingItem.map(Song.init)
         isPlaying = player.playbackState == .playing
     }
 
-    var length: TimeInterval { Playback.position(song?.playbackDuration ?? 0, in: .greatestFiniteMagnitude) }
+    var length: TimeInterval { song?.length ?? 0 }
     var position: TimeInterval { Playback.position(player?.currentPlaybackTime ?? 0, in: length) }
 
     func seek(to seconds: TimeInterval) {
@@ -79,10 +97,10 @@ struct MusicView: View {
             for: UIApplication.didBecomeActiveNotification)) { _ in music.update() }
     }
 
-    private func nowPlaying(_ song: MPMediaItem) -> some View {
+    private func nowPlaying(_ song: MusicModel.Song) -> some View {
         VStack(spacing: 24) {
             Group {
-                if let cover = song.artwork?.image(at: CGSize(width: 600, height: 600)) {
+                if let cover = song.cover {
                     Image(uiImage: cover).resizable().scaledToFit()
                 } else {
                     Image(systemName: "music.note").font(.system(size: 80))
@@ -96,7 +114,7 @@ struct MusicView: View {
             VStack(spacing: 4) {
                 Text(song.title ?? L("Unknown song")).font(.title2.bold())
                 Text(song.artist ?? "")
-                Text(song.albumTitle ?? "").font(.subheadline).foregroundStyle(.secondary)
+                Text(song.album ?? "").font(.subheadline).foregroundStyle(.secondary)
             }
             .multilineTextAlignment(.center)
             TimelineView(.periodic(from: .now, by: 1)) { _ in

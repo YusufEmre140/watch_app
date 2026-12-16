@@ -21,6 +21,9 @@ The app builds for macOS, iOS and watchOS.
 | Live heart rate, after a fix | Passed: new values kept arriving, about 4 seconds old |
 | Stop live mode | Passed |
 
+The Music tab crashed on the iPhone whenever the song changed. Crash reports showed that comparing
+two Apple Music items was the cause, so the app now keeps its own copy of the song's details.
+
 The layout was also checked in the iPhone Simulator with sample data, including the sound and
 ECG charts and switching between Turkish and English.
 
