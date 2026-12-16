@@ -55,6 +55,74 @@ struct HourlyRangeChart: View {
     }
 }
 
+/// Heart rate while asleep: a line through the average of each hour, in front of bars from the
+/// lowest to the highest value. Touch an hour for its values.
+struct SleepHeartRateChart: View {
+    let hours: [HourlyRange]
+    @State private var selectedDate: Date?
+
+    private var selected: HourlyRange? {
+        selectedDate.flatMap { date in
+            hours.first { date >= $0.hour && date < $0.hour + 3600 }
+        }
+    }
+
+    var body: some View {
+        let locale = AppLanguage.shared.locale
+        let parts = HealthMath.withoutGaps(hours)
+        VStack(alignment: .leading, spacing: 8) {
+            Text(caption).font(.caption).foregroundStyle(.secondary).monospacedDigit()
+            Chart {
+                ForEach(hours) { hour in
+                    BarMark(
+                        x: .value(L("Hour"), hour.hour + 1800),
+                        yStart: .value(L("Lowest"), hour.low),
+                        yEnd: .value(L("Highest"), hour.high),
+                        width: 10)
+                    .cornerRadius(4)
+                    .foregroundStyle(.red.opacity(selected == hour ? 0.45 : 0.2))
+                    .accessibilityHidden(true)
+                }
+                ForEach(Array(parts.enumerated()), id: \.offset) { index, part in
+                    ForEach(part) { hour in
+                        LineMark(
+                            x: .value(L("Hour"), hour.hour + 1800),
+                            y: .value(L("Average"), hour.average),
+                            series: .value("", index))
+                        .lineStyle(StrokeStyle(lineWidth: 2, lineJoin: .round))
+                        PointMark(
+                            x: .value(L("Hour"), hour.hour + 1800),
+                            y: .value(L("Average"), hour.average))
+                        .symbolSize(50)
+                        .accessibilityLabel(hour.hour.formatted(.dateTime.hour().locale(locale)))
+                        .accessibilityValue(L("%@ bpm", String(hour.average)))
+                    }
+                }
+                .foregroundStyle(.red)
+            }
+            .chartXScale(domain: hours[0].hour...(hours[hours.count - 1].hour + 3600))
+            .chartYScale(domain: .automatic(includesZero: false))
+            .chartXAxis {
+                AxisMarks(values: .stride(by: .hour, count: hours.count > 5 ? 2 : 1)) {
+                    AxisGridLine()
+                    AxisValueLabel(format: .dateTime.hour().locale(locale))
+                }
+            }
+            .chartXSelection(value: $selectedDate)
+            .frame(height: 170)
+        }
+        .padding(.vertical, 4)
+    }
+
+    private var caption: String {
+        guard let selected else { return L("Heart rate while asleep, average of each hour (bpm)") }
+        let hour = selected.hour.formatted(
+            Date.FormatStyle(date: .omitted, time: .shortened, locale: AppLanguage.shared.locale))
+        return L("%@: average %@, lowest %@, highest %@", hour, String(selected.average),
+                 String(selected.low), String(selected.high))
+    }
+}
+
 /// The recording on ECG paper: one large square is 0.2 seconds wide and 0.5 millivolts high.
 struct ECGChart: View {
     let ecg: HealthSummary.ECG

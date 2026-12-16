@@ -4,10 +4,10 @@ Tested on 16 December 2026 with a Mac, an iPhone 16 Pro Max and an Apple Watch S
 
 ## Automated tests
 
-`swift test` in `WatchCore`: 17 tests, 0 failures. They cover decoding of every value,
+`swift test` in `WatchCore`: 18 tests, 0 failures. They cover decoding of every value,
 rejection of malformed data, watch detection, the retry delays, remembering one watch, leaving
 out data from other devices, hourly ranges, sleep time, shortening an ECG recording and
-translatable messages. All 158 texts have a Turkish translation.
+translatable messages. All 162 texts have a Turkish translation.
 
 The app builds for macOS, iOS and watchOS.
 
@@ -19,6 +19,7 @@ The app builds for macOS, iOS and watchOS.
 | Values arrive from the watch | Passed: battery, rings, steps, distance, flights and heart data |
 | Values requested by the iPhone app | Passed: the watch answered in about half a second |
 | The same with the watch app stopped | Passed: new values arrived after about 34 seconds |
+| The same right after installing, before the watch app was opened once | No answer within 25 seconds; it works after opening it once |
 | Move calories just after midnight | Fixed: an old 0 stayed on screen, so values are now requested every minute instead of every 5 |
 
 The Music tab crashed on the iPhone whenever the song changed. Crash reports showed that comparing
@@ -64,4 +65,5 @@ Log of one connection:
 - The Watch tab on the iPhone, and choosing a different watch.
 - The version with sound level, ECG, music and languages is installed on both devices, but its
   new parts have only been checked in the Simulator with sample data.
+- The sleep heart rate chart has only been checked in the Simulator with sample data.
 - How often watchOS runs the background updates while both apps are closed.

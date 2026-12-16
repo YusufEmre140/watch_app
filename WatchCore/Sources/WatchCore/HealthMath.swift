@@ -1,16 +1,18 @@
 import Foundation
 
-/// Lowest and highest heart rate measured within one hour.
+/// The values measured within one hour.
 public struct HourlyRange: Identifiable, Equatable, Codable, Sendable {
     public let hour: Date
     public let low: Int
     public let high: Int
+    public let average: Int
     public var id: Date { hour }
 
-    public init(hour: Date, low: Int, high: Int) {
+    public init(hour: Date, low: Int, high: Int, average: Int) {
         self.hour = hour
         self.low = low
         self.high = high
+        self.average = average
     }
 }
 
@@ -27,9 +29,23 @@ public enum HealthMath {
         Dictionary(grouping: samples) { calendar.dateInterval(of: .hour, for: $0.date)?.start ?? $0.date }
             .map { hour, group in
                 let values = group.map { Int($0.value.rounded()) }
-                return HourlyRange(hour: hour, low: values.min() ?? 0, high: values.max() ?? 0)
+                let average = group.reduce(0) { $0 + $1.value } / Double(group.count)
+                return HourlyRange(
+                    hour: hour, low: values.min() ?? 0, high: values.max() ?? 0,
+                    average: Int(average.rounded()))
             }
             .sorted { $0.hour < $1.hour }
+    }
+
+    /// Splits the hours wherever one is missing, so a line is not drawn across a gap.
+    public static func withoutGaps(_ ranges: [HourlyRange]) -> [[HourlyRange]] {
+        ranges.reduce(into: []) { parts, range in
+            if let last = parts.last?.last, range.hour.timeIntervalSince(last.hour) <= 3600 {
+                parts[parts.count - 1].append(range)
+            } else {
+                parts.append([range])
+            }
+        }
     }
 
     /// Replaces every group of neighbouring values with their average, to send fewer of them.

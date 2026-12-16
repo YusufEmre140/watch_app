@@ -20,6 +20,7 @@ its folders keep the working name WatchLink.
 **Health tab** (iPhone with an Apple Watch)
 
 - Battery, activity rings, steps, distance, heart rate, sleep, blood oxygen, workouts and more
+- Heart rate during the last sleep, as a chart of hourly averages with the lowest and highest values
 - Sound level around you through the day, in decibels
 - The last recording made with the watch's ECG app, drawn on ECG paper
 - New values arrive by themselves: every minute while the iPhone or the watch app is open, and

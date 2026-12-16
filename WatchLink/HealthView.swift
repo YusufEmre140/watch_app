@@ -122,10 +122,18 @@ struct HealthView: View {
                     HourlyRangeChart(ranges: data.noiseToday, unit: "dB", color: .orange)
                 }
             }
-            Section(L("Sleep last night")) {
+            Section(L("Last sleep")) {
+                if let start = data.sleepStart, let end = data.sleepEnd, start < end {
+                    row("Time asleep", "clock", (start..<end).formatted(
+                        Date.IntervalFormatStyle(
+                            date: .abbreviated, time: .shortened, locale: locale)))
+                }
                 row("Asleep", "bed.double.fill", data.sleep.map(duration))
                 row("Deep", "moon.zzz", data.deepSleep.map(duration))
                 row("REM", "moon.stars", data.remSleep.map(duration))
+                if !data.sleepHeartRate.isEmpty {
+                    SleepHeartRateChart(hours: data.sleepHeartRate)
+                }
             }
             Section(L("Body")) {
                 reading("Blood oxygen", "lungs", data.bloodOxygen) { L("%@%%", number($0 * 100)) }
@@ -250,7 +258,7 @@ private extension WatchSnapshot {
                 move: .init(value: 412, goal: 500), exercise: .init(value: 34, goal: 30),
                 stand: .init(value: 9, goal: 12), heartRate: .init(value: 72, date: Date() - 240),
                 heartRateToday: hours.map {
-                    .init(hour: today + Double($0.0) * 3600, low: $0.1, high: $0.2)
+                    .init(hour: today + Double($0.0) * 3600, low: $0.1, high: $0.2, average: ($0.1 + $0.2) / 2)
                 },
                 restingHeartRate: .init(value: 57, date: Date() - 3600),
                 walkingHeartRate: .init(value: 96, date: Date() - 4000),
@@ -271,10 +279,16 @@ private extension WatchSnapshot {
                 cardioFitness: .init(value: 43.2, date: Date() - 200000),
                 noise: .init(value: 63, date: Date() - 900),
                 noiseToday: hours.map {
-                    .init(hour: today + Double($0.0) * 3600, low: $0.1 - 15, high: $0.2 - 22)
+                    .init(hour: today + Double($0.0) * 3600, low: $0.1 - 15, high: $0.2 - 22,
+                          average: ($0.1 + $0.2) / 2 - 18)
                 },
                 daylight: 74, steps: 7384, distance: 5.42, flights: 6,
-                sleep: 26100, deepSleep: 3900, remSleep: 5700,
+                sleepStart: today + 600, sleepEnd: today + 27300, sleep: 26100,
+                sleepHeartRate: [(0, 58, 71, 64), (1, 54, 63, 58), (2, 50, 58, 53), (3, 48, 55, 51),
+                                 (4, 49, 66, 56), (5, 51, 60, 55), (6, 53, 69, 60), (7, 57, 74, 65)].map {
+                    .init(hour: today + Double($0.0) * 3600, low: $0.1, high: $0.2, average: $0.3)
+                },
+                deepSleep: 3900, remSleep: 5700,
                 workouts: [.init(
                     id: UUID(), name: "Running", start: Date() - 90000, duration: 1920, calories: 301)]),
             batteryLevel: 83)

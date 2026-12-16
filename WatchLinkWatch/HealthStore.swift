@@ -76,13 +76,7 @@ final class HealthStore {
             .distanceWalkingRunning, .meterUnit(with: .kilo), since: today)
         result.flights = try await total(.flightsClimbed, .count(), since: today)
 
-        // A night runs from 6 pm yesterday to 6 pm today.
-        let night = DateInterval(start: today - 6 * 3600, duration: 24 * 3600)
-        let sleep = try await samples(HKCategoryType(.sleepAnalysis), in: night)
-            .compactMap { $0 as? HKCategorySample }
-        result.sleep = time(in: HKCategoryValueSleepAnalysis.allAsleepValues, of: sleep)
-        result.deepSleep = time(in: [.asleepDeep], of: sleep)
-        result.remSleep = time(in: [.asleepREM], of: sleep)
+        try await addSleep(to: &result, today: today, calendar: calendar)
 
         let recent = DateInterval(start: today - 30 * 86400, end: Date())
         result.workouts = try await samples(.workoutType(), in: recent)
@@ -95,6 +89,37 @@ final class HealthStore {
                           .sumQuantity()?.doubleValue(for: .kilocalorie()))
             }
         return result
+    }
+
+    /// Adds the latest night with sleep. A night runs from 6 pm to 6 pm; before bedtime the new
+    /// one is still empty, so the one before it is shown.
+    private func addSleep(
+        to result: inout HealthSummary, today: Date, calendar: Calendar
+    ) async throws {
+        for daysAgo in 0...1 {
+            guard let day = calendar.date(byAdding: .day, value: -daysAgo, to: today) else { continue }
+            let night = DateInterval(start: day - 6 * 3600, duration: 24 * 3600)
+            let sleep = try await samples(HKCategoryType(.sleepAnalysis), in: night)
+                .compactMap { $0 as? HKCategorySample }
+            let asleep = intervals(in: HKCategoryValueSleepAnalysis.allAsleepValues, of: sleep)
+            guard let start = asleep.map(\.start).min(), let end = asleep.map(\.end).max()
+            else { continue }
+            result.sleepStart = start
+            result.sleepEnd = end
+            result.sleep = HealthMath.coveredTime(asleep)
+            let deep = intervals(in: [.asleepDeep], of: sleep)
+            result.deepSleep = deep.isEmpty ? nil : HealthMath.coveredTime(deep)
+            let rem = intervals(in: [.asleepREM], of: sleep)
+            result.remSleep = rem.isEmpty ? nil : HealthMath.coveredTime(rem)
+
+            let heartRates = try await samples(
+                HKQuantityType(.heartRate), in: DateInterval(start: start, end: end))
+                .compactMap { $0 as? HKQuantitySample }
+                .filter { sample in asleep.contains { $0.contains(sample.startDate) } }
+            result.sleepHeartRate = HealthMath.hourlyRanges(
+                heartRates.map { ($0.startDate, $0.quantity.doubleValue(for: Self.bpm)) })
+            return
+        }
     }
 
     // MARK: - Queries
@@ -156,13 +181,12 @@ final class HealthStore {
         return values.isEmpty ? nil : values.reduce(0, +)
     }
 
-    private func time(
+    private func intervals(
         in stages: Set<HKCategoryValueSleepAnalysis>, of samples: [HKCategorySample]
-    ) -> TimeInterval? {
+    ) -> [DateInterval] {
         let wanted = Set(stages.map(\.rawValue))
-        let intervals = samples.filter { wanted.contains($0.value) }
+        return samples.filter { wanted.contains($0.value) }
             .map { DateInterval(start: $0.startDate, end: $0.endDate) }
-        return intervals.isEmpty ? nil : HealthMath.coveredTime(intervals)
     }
 
     private func activitySummary(calendar: Calendar) async throws -> HKActivitySummary? {

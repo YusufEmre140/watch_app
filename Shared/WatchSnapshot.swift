@@ -47,7 +47,10 @@ struct HealthSummary: Codable {
     var steps: Double?
     var distance: Double?
     var flights: Double?
+    var sleepStart: Date?
+    var sleepEnd: Date?
     var sleep: TimeInterval?
+    var sleepHeartRate: [HourlyRange] = []
     var deepSleep: TimeInterval?
     var remSleep: TimeInterval?
     var workouts: [Workout] = []

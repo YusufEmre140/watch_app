@@ -113,7 +113,6 @@
 "Inconclusive, poor recording" = "Sonuçsuz, kötü kayıt";
 "Sound around you" = "Çevrenizdeki ses";
 "Sound level" = "Ses düzeyi";
-"Sleep last night" = "Dün geceki uyku";
 "Asleep" = "Uyku";
 "Deep" = "Derin";
 "REM" = "REM";
@@ -156,3 +155,8 @@
 "Back 10 seconds" = "10 saniye geri";
 "Forward 10 seconds" = "10 saniye ileri";
 "New values arrive by themselves: every minute while Pulsera is open on the watch, and from time to time in the background. For the newest values, open it on the watch." = "Yeni değerler kendiliğinden gelir: saatte Pulsera açıkken dakikada bir, kapalıyken arka planda ara ara. En yeni değerler için saatte açın.";
+"Last sleep" = "Son uyku";
+"Time asleep" = "Uyku zamanı";
+"Average" = "Ortalama";
+"Heart rate while asleep, average of each hour (bpm)" = "Uyurken nabız, her saatin ortalaması (atım/dk)";
+"%@: average %@, lowest %@, highest %@" = "%@: ortalama %@, en düşük %@, en yüksek %@";

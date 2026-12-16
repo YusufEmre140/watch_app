@@ -92,8 +92,8 @@ final class WatchCoreTests: XCTestCase {
         let samples = [(0.0, 61.6), (600, 90), (1200, 75), (7200, 70)]
             .map { (date: start + $0.0, value: $0.1) }
         XCTAssertEqual(HealthMath.hourlyRanges(samples), [
-            HourlyRange(hour: start, low: 62, high: 90),
-            HourlyRange(hour: start + 7200, low: 70, high: 70),
+            HourlyRange(hour: start, low: 62, high: 90, average: 76),
+            HourlyRange(hour: start + 7200, low: 70, high: 70, average: 70),
         ])
     }
 
@@ -122,5 +122,14 @@ final class WatchCoreTests: XCTestCase {
         XCTAssertEqual(Playback.position(-5, in: 200), 0)
         XCTAssertEqual(Playback.position(250, in: 200), 200)
         XCTAssertEqual(Playback.position(50, in: 200), 50)
+    }
+
+    func testLinesAreSplitAtMissingHours() {
+        let start = Date(timeIntervalSince1970: 0)
+        let hours = [0.0, 1, 3].map {
+            HourlyRange(hour: start + $0 * 3600, low: 50, high: 60, average: 55)
+        }
+        XCTAssertEqual(HealthMath.withoutGaps(hours).map(\.count), [2, 1])
+        XCTAssertEqual(HealthMath.withoutGaps([]).count, 0)
     }
 }
