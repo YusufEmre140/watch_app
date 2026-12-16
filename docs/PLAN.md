@@ -34,6 +34,8 @@ The app is the BLE **central** (it scans and connects). The watch is the **perip
 - **Bluetooth turned off:** clear the connection and show the reason.
 - **Signal strength:** read every 5 seconds while connected.
 - **Next launch:** reconnect to the last watch, unless the user disconnected from it.
+- **One watch only:** the first watch connected is remembered, and other watches are ignored
+  until the user chooses to use a different one.
 
 ## Information retrieved
 
@@ -47,7 +49,21 @@ The app is the BLE **central** (it scans and connects). The watch is the **perip
 
 A watch only offers some of these. The app shows what it receives and nothing else.
 
+## Health data from an Apple Watch
+
+An Apple Watch does not offer health data as standard Bluetooth services, so a second
+connection is needed:
+
+1. A companion app **on the watch** reads the measurements there with HealthKit. It leaves out
+   anything the iPhone recorded and copied to the watch.
+2. It sends them to the iPhone app with WatchConnectivity, which uses Bluetooth when the two
+   are close. Only the watch paired with that iPhone can do this.
+3. If the iPhone app is closed, the latest values wait and are shown when it opens.
+4. For live heart rate, the iPhone opens the watch app and a workout session keeps the heart
+   sensor on. It ends after 10 minutes, and no workout is saved.
+
 ## Testing
 
 - **Automated:** decoding of every value, watch detection and the retry rule.
 - **On a real watch:** scan, connect, read, refresh, disconnect, reconnect on launch.
+- **On a real iPhone and watch:** health values arrive, and live heart rate keeps updating.

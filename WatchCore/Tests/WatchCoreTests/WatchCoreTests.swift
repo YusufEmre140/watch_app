@@ -68,4 +68,39 @@ final class WatchCoreTests: XCTestCase {
         let policy = ReconnectPolicy()
         XCTAssertEqual((1...4).map { policy.delay(beforeAttempt: $0) }, [1, 2, 4, nil])
     }
+
+    func testOnlyThisWatchCounts() {
+        XCTAssertTrue(HealthMath.recorded(by: "Watch7,9", sourceModel: "Watch7,9", deviceModel: nil))
+        XCTAssertTrue(HealthMath.recorded(by: "Watch7,9", sourceModel: nil, deviceModel: "Watch7,9"))
+        XCTAssertFalse(HealthMath.recorded(by: "Watch7,9", sourceModel: "iPhone17,2", deviceModel: "iPhone17,2"))
+        XCTAssertFalse(HealthMath.recorded(by: "Watch7,9", sourceModel: "Watch6,18", deviceModel: nil))
+        XCTAssertFalse(HealthMath.recorded(by: "Watch7,9", sourceModel: nil, deviceModel: nil))
+    }
+
+    func testPairedWatchIsRememberedAndForgotten() throws {
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: "WatchCoreTests"))
+        defer { defaults.removePersistentDomain(forName: "WatchCoreTests") }
+        let watch = PairedWatch(id: UUID(), name: "Mine", model: "Watch7,9")
+        PairedWatch.save(watch, to: defaults)
+        XCTAssertEqual(PairedWatch.load(from: defaults), watch)
+        PairedWatch.save(nil, to: defaults)
+        XCTAssertNil(PairedWatch.load(from: defaults))
+    }
+
+    func testHourlyRangesSkipEmptyHours() {
+        let start = Date(timeIntervalSince1970: 0)
+        let samples = [(0.0, 61.6), (600, 90), (1200, 75), (7200, 70)]
+            .map { (date: start + $0.0, value: $0.1) }
+        XCTAssertEqual(HealthMath.hourlyRanges(samples), [
+            HourlyRange(hour: start, low: 62, high: 90),
+            HourlyRange(hour: start + 7200, low: 70, high: 70),
+        ])
+    }
+
+    func testOverlappingSleepIsCountedOnce() {
+        let start = Date(timeIntervalSince1970: 0)
+        let intervals = [(0.0, 100.0), (20, 50), (50, 150), (200, 300)]
+            .map { DateInterval(start: start + $0.0, end: start + $0.1) }
+        XCTAssertEqual(HealthMath.coveredTime(intervals), 250)
+    }
 }

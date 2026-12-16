@@ -57,7 +57,7 @@ private struct ScanSection: View {
 
     private var isScanning: Bool { manager.state == .scanning }
     private var visible: [DiscoveredWatch] {
-        manager.watches.filter { showAll || $0.looksLikeWatch }
+        manager.watches.filter { showAll || $0.looksLikeWatch || $0.id == manager.pairedWatch?.id }
     }
 
     var body: some View {
@@ -65,9 +65,14 @@ private struct ScanSection: View {
             Button(isScanning ? "Stop Scanning" : "Scan for Watches") {
                 isScanning ? manager.stopScan() : manager.startScan()
             }
-            Toggle("Show all Bluetooth devices", isOn: $showAll)
+            if manager.pairedWatch == nil {
+                Toggle("Show all Bluetooth devices", isOn: $showAll)
+            } else {
+                ForgetButton(manager: manager)
+            }
         } footer: {
-            Text("Keep the watch unlocked and close to this device.")
+            Text(manager.pairedWatch.map { "This app only connects to \($0.name)." }
+                ?? "The first watch you connect becomes the only one this app uses.")
         }
         Section("Nearby") {
             if visible.isEmpty {
@@ -88,6 +93,22 @@ private struct ScanSection: View {
                 }
             }
         }
+    }
+}
+
+private struct ForgetButton: View {
+    let manager: WatchManager
+    @State private var isConfirming = false
+
+    var body: some View {
+        Button("Use a Different Watch", role: .destructive) { isConfirming = true }
+            .confirmationDialog(
+                "Use a different watch?", isPresented: $isConfirming, titleVisibility: .visible
+            ) {
+                Button("Forget This Watch", role: .destructive, action: manager.forgetWatch)
+            } message: {
+                Text("The next watch you connect becomes the one this app uses.")
+            }
     }
 }
 

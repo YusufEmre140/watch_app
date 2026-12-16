@@ -1,15 +1,30 @@
 # Test results
 
-Tested on 16 December 2026 with a Mac and an Apple Watch Series 10.
+Tested on 16 December 2026 with a Mac, an iPhone 16 Pro Max and an Apple Watch Series 10.
 
 ## Automated tests
 
-`swift test` in `WatchCore`: 10 tests, 0 failures. They cover decoding of text, battery,
-heart rate and time, rejection of malformed data, watch detection and the retry delays.
+`swift test` in `WatchCore`: 14 tests, 0 failures. They cover decoding of every value,
+rejection of malformed data, watch detection, the retry delays, remembering one watch, leaving
+out data from other devices, hourly heart rate and sleep time.
 
-The app builds for macOS and for the iOS Simulator.
+The app builds for macOS, iOS and watchOS.
 
-## Tests on the real watch (Mac app)
+## Health data on the real iPhone and watch
+
+| Step | Result |
+| --- | --- |
+| Install on iPhone and watch | Passed |
+| Values arrive from the watch | Passed: battery, rings, steps, distance, flights and heart data |
+| Live heart rate, first try | Failed: the value did not update |
+| Live heart rate, after a fix | Passed: new values kept arriving, about 4 seconds old |
+| Stop live mode | Passed |
+
+The layout was also checked in the iPhone Simulator with sample data.
+
+## Bluetooth on the real watch (Mac app)
+
+These were run before the app was limited to one watch.
 
 | Step | Result |
 | --- | --- |
@@ -37,7 +52,8 @@ Log of one connection:
 
 ## Not tested on hardware
 
-- Battery, heart rate and watch time: this watch does not offer them over standard Bluetooth,
-  so only their decoding is tested.
+- Battery, heart rate and time over standard Bluetooth services: this watch does not offer
+  them that way, so only their decoding is tested.
 - Retrying after an unexpected disconnect: only the retry delays are tested.
-- The app on a physical iPhone.
+- The Watch tab on the iPhone, and choosing a different watch.
+- Live mode ending by itself after 10 minutes.

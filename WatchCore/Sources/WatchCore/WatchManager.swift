@@ -36,6 +36,8 @@ public final class WatchManager: NSObject {
     public private(set) var info = WatchInfo()
     public private(set) var log: [LogEntry] = []
     public private(set) var errorMessage: String?
+    /// Once set, the app only finds and connects to this watch.
+    public private(set) var pairedWatch = PairedWatch.load(from: .standard)
 
     private static let lastWatchKey = "lastWatchID"
     private static let connectTimeout: TimeInterval = 15
@@ -63,6 +65,11 @@ public final class WatchManager: NSObject {
         errorMessage = nil
         watches = []
         state = .scanning
+        if let pairedWatch {
+            for peripheral in central.retrievePeripherals(withIdentifiers: [pairedWatch.id]) {
+                add(peripheral, name: pairedWatch.name, signal: nil, offersHeartRate: false)
+            }
+        }
         // A watch already connected to this device may not advertise, so ask for those too.
         let services = GATT.services.map { CBUUID(string: $0) }
         for peripheral in central.retrieveConnectedPeripherals(withServices: services) {
@@ -93,6 +100,16 @@ public final class WatchManager: NSObject {
         central?.cancelPeripheralConnection(peripheral)
         state = .idle
         record("Disconnected by user")
+    }
+
+    /// Releases the app from its watch, so that another one can be chosen.
+    public func forgetWatch() {
+        disconnect()
+        stopScan()
+        PairedWatch.save(nil, to: .standard)
+        pairedWatch = nil
+        watches = []
+        record("Watch forgotten")
     }
 
     /// Reads every supported value again.
@@ -156,6 +173,14 @@ public final class WatchManager: NSObject {
         }
     }
 
+    private func pairIfNeeded(with peripheral: CBPeripheral) {
+        guard pairedWatch == nil, let model = info.model else { return }
+        let watch = PairedWatch(id: peripheral.identifier, name: currentName, model: model)
+        PairedWatch.save(watch, to: .standard)
+        pairedWatch = watch
+        record("This app now belongs to this watch")
+    }
+
     private func release() {
         stopTimers()
         current?.delegate = nil
@@ -178,7 +203,8 @@ public final class WatchManager: NSObject {
     }
 
     private func add(_ peripheral: CBPeripheral, name: String?, signal: Int?, offersHeartRate: Bool) {
-        guard let name, !name.isEmpty else { return }
+        guard let name, !name.isEmpty,
+              pairedWatch == nil || pairedWatch?.id == peripheral.identifier else { return }
         peripherals[peripheral.identifier] = peripheral
         let isWatch = WatchDetector.looksLikeWatch(name: name, offersHeartRate: offersHeartRate)
         if let index = watches.firstIndex(where: { $0.id == peripheral.identifier }) {
@@ -308,6 +334,7 @@ extension WatchManager: CBPeripheralDelegate {
             record("Could not read \(id): \(error.localizedDescription)")
         } else if let data = characteristic.value, let description = info.apply(data, from: id) {
             record(description)
+            if id == GATT.model { pairIfNeeded(with: peripheral) }
         }
     }
 
