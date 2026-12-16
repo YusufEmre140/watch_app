@@ -111,8 +111,13 @@ final class WatchModel: NSObject {
         snapshot.isCharging = device.batteryState == .charging
         snapshot.date = Date()
         let connection = WCSession.default
+        var outgoing = snapshot
+        if !keep && connection.isReachable {
+            outgoing.summary.ecg = nil
+            outgoing.omitsECG = true
+        }
         guard connection.activationState == .activated,
-              let data = try? JSONEncoder().encode(snapshot) else { return }
+              let data = try? JSONEncoder().encode(outgoing) else { return }
         if connection.isReachable {
             connection.sendMessageData(data, replyHandler: nil)
             lastSent = Date()
@@ -132,7 +137,18 @@ extension WatchModel: WCSessionDelegate {
     nonisolated func session(
         _ session: WCSession, activationDidCompleteWith state: WCSessionActivationState, error: Error?
     ) {
-        Task { @MainActor in await self.refresh() }
+        let language = session.receivedApplicationContext[AppLanguage.key] as? String
+        Task { @MainActor in
+            if let language { AppLanguage.shared.code = language }
+            await self.refresh()
+        }
+    }
+
+    nonisolated func session(
+        _ session: WCSession, didReceiveApplicationContext applicationContext: [String: Any]
+    ) {
+        guard let language = applicationContext[AppLanguage.key] as? String else { return }
+        Task { @MainActor in AppLanguage.shared.code = language }
     }
 
     nonisolated func session(_ session: WCSession, didReceiveMessage message: [String: Any]) {

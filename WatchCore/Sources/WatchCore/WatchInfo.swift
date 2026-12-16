@@ -17,46 +17,46 @@ public struct WatchInfo: Equatable {
     public init() {}
 
     /// Stores a value read from the watch.
-    /// - Returns: a readable description, or nil if the value is unknown or malformed.
-    public mutating func apply(_ data: Data, from characteristicID: String) -> String? {
-        let description: String
+    /// - Returns: a message for the log, or nil if the value is unknown or malformed.
+    public mutating func apply(_ data: Data, from characteristicID: String) -> Message? {
+        let description: Message
         switch characteristicID.uppercased() {
         case GATT.manufacturer:
             guard let text = GATTParser.text(data) else { return nil }
             manufacturer = text
-            description = "Manufacturer: \(text)"
+            description = Message("Manufacturer: %@", text)
         case GATT.model:
             guard let text = GATTParser.text(data) else { return nil }
             model = text
-            description = "Model: \(text)"
+            description = Message("Model: %@", text)
         case GATT.serialNumber:
             guard let text = GATTParser.text(data) else { return nil }
             serialNumber = text
-            description = "Serial number received"
+            description = Message("Serial number received")
         case GATT.firmware:
             guard let text = GATTParser.text(data) else { return nil }
             firmware = text
-            description = "Firmware: \(text)"
+            description = Message("Firmware: %@", text)
         case GATT.hardware:
             guard let text = GATTParser.text(data) else { return nil }
             hardware = text
-            description = "Hardware: \(text)"
+            description = Message("Hardware: %@", text)
         case GATT.software:
             guard let text = GATTParser.text(data) else { return nil }
             software = text
-            description = "Software: \(text)"
+            description = Message("Software: %@", text)
         case GATT.batteryLevel:
             guard let level = GATTParser.batteryLevel(data) else { return nil }
             batteryLevel = level
-            description = "Battery: \(level)%"
+            description = Message("Battery: %@%%", String(level))
         case GATT.heartRate:
             guard let rate = GATTParser.heartRate(data) else { return nil }
             heartRate = rate
-            description = "Heart rate: \(rate) bpm"
+            description = Message("Heart rate: %@ bpm", String(rate))
         case GATT.currentTime:
             guard let time = GATTParser.currentTime(data) else { return nil }
             watchTime = time
-            description = "Watch time received"
+            description = Message("Watch time received")
         default:
             return nil
         }

@@ -36,12 +36,18 @@ final class WatchReceiver: NSObject {
             try await store.startWatchApp(toHandle: configuration)
             errorMessage = nil
         } catch {
-            errorMessage = "The watch app could not be opened. \(error.localizedDescription)"
+            errorMessage = L("The watch app could not be opened. %@", error.localizedDescription)
         }
     }
 
     func stopLive() {
         send(.stopLive)
+    }
+
+    /// Makes the watch app use the language chosen on the iPhone.
+    func sendLanguage() {
+        guard WCSession.default.activationState == .activated else { return }
+        try? WCSession.default.updateApplicationContext([AppLanguage.key: AppLanguage.shared.code])
     }
 
     private func send(_ command: WatchCommand) {
@@ -50,8 +56,9 @@ final class WatchReceiver: NSObject {
     }
 
     private func receive(_ data: Data) {
-        guard let new = try? JSONDecoder().decode(WatchSnapshot.self, from: data),
+        guard var new = try? JSONDecoder().decode(WatchSnapshot.self, from: data),
               new.date > snapshot?.date ?? .distantPast else { return }
+        if new.omitsECG { new.summary.ecg = snapshot?.summary.ecg }
         snapshot = new
         errorMessage = nil
     }
@@ -74,6 +81,7 @@ extension WatchReceiver: WCSessionDelegate {
         Task { @MainActor in
             self.updateStatus()
             if let data { self.receive(data) }
+            self.sendLanguage()
             self.requestUpdate()
         }
     }

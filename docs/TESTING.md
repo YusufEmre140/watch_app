@@ -4,9 +4,10 @@ Tested on 16 December 2026 with a Mac, an iPhone 16 Pro Max and an Apple Watch S
 
 ## Automated tests
 
-`swift test` in `WatchCore`: 14 tests, 0 failures. They cover decoding of every value,
+`swift test` in `WatchCore`: 16 tests, 0 failures. They cover decoding of every value,
 rejection of malformed data, watch detection, the retry delays, remembering one watch, leaving
-out data from other devices, hourly heart rate and sleep time.
+out data from other devices, hourly ranges, sleep time, shortening an ECG recording and
+translatable messages. All 160 texts have a Turkish translation.
 
 The app builds for macOS, iOS and watchOS.
 
@@ -20,7 +21,8 @@ The app builds for macOS, iOS and watchOS.
 | Live heart rate, after a fix | Passed: new values kept arriving, about 4 seconds old |
 | Stop live mode | Passed |
 
-The layout was also checked in the iPhone Simulator with sample data.
+The layout was also checked in the iPhone Simulator with sample data, including the sound and
+ECG charts and switching between Turkish and English.
 
 ## Bluetooth on the real watch (Mac app)
 
@@ -56,4 +58,6 @@ Log of one connection:
   them that way, so only their decoding is tested.
 - Retrying after an unexpected disconnect: only the retry delays are tested.
 - The Watch tab on the iPhone, and choosing a different watch.
+- The version with sound level, ECG, music and languages is installed on both devices, but its
+  new parts have only been checked in the Simulator with sample data.
 - Live mode ending by itself after 10 minutes.

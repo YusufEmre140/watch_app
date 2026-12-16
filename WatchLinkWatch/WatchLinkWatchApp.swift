@@ -7,7 +7,13 @@ struct WatchLinkWatchApp: App {
     @WKApplicationDelegateAdaptor private var delegate: AppDelegate
 
     var body: some Scene {
-        WindowGroup { WatchView(model: delegate.model) }
+        WindowGroup {
+            TabView {
+                WatchView(model: delegate.model)
+                // Apple's own view: shows and controls whatever is playing, from any app.
+                NowPlayingView()
+            }
+        }
     }
 }
 
@@ -38,22 +44,22 @@ private struct WatchView: View {
             List {
                 VStack(alignment: .leading) {
                     Label(
-                        summary.heartRate.map { "\(Int($0.value.rounded())) bpm" } ?? "No heart rate",
+                        summary.heartRate.map { L("%@ bpm", String(Int($0.value.rounded()))) } ?? L("No heart rate"),
                         systemImage: "heart.fill")
                         .font(.title3.monospacedDigit())
                     if let date = summary.heartRate?.date {
                         Text(date, style: .time).font(.caption).foregroundStyle(.secondary)
                     }
                 }
-                Button(model.snapshot.isLive ? "Stop Live" : "Start Live") {
+                Button(L(model.snapshot.isLive ? "Stop Live" : "Start Live")) {
                     Task { model.snapshot.isLive ? model.stopLive() : await model.startLive() }
                 }
-                if let steps = summary.steps { LabeledContent("Steps", value: steps, format: .number.precision(.fractionLength(0))) }
-                Button("Send to iPhone") { Task { await model.refresh() } }
+                if let steps = summary.steps { LabeledContent(L("Steps"), value: steps, format: .number.precision(.fractionLength(0))) }
+                Button(L("Send to iPhone")) { Task { await model.refresh() } }
                 if let error = model.errorMessage {
                     Text(error).font(.caption)
                 } else if let sent = model.lastSent {
-                    Text("Sent at \(sent, style: .time)").font(.caption).foregroundStyle(.secondary)
+                    Text(L("Sent at %@", sent.formatted(date: .omitted, time: .shortened))).font(.caption).foregroundStyle(.secondary)
                 }
             }
             .navigationTitle("Pulsera")

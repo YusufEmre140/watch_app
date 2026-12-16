@@ -32,6 +32,15 @@ public enum HealthMath {
             .sorted { $0.hour < $1.hour }
     }
 
+    /// Replaces every group of neighbouring values with their average, to send fewer of them.
+    public static func averaged(_ values: [Double], groupSize: Int) -> [Int] {
+        let size = max(groupSize, 1)
+        return stride(from: 0, to: values.count, by: size).map { start in
+            let group = values[start..<min(start + size, values.count)]
+            return Int((group.reduce(0, +) / Double(group.count)).rounded())
+        }
+    }
+
     /// Total time covered by the intervals, counting overlapping time once.
     public static func coveredTime(_ intervals: [DateInterval]) -> TimeInterval {
         var total: TimeInterval = 0

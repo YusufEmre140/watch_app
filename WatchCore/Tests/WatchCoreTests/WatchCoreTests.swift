@@ -36,8 +36,8 @@ final class WatchCoreTests: XCTestCase {
 
     func testInfoStoresReceivedValues() {
         var info = WatchInfo()
-        XCTAssertEqual(info.apply(Data("Watch7,9".utf8), from: "2A24"), "Model: Watch7,9")
-        XCTAssertEqual(info.apply(Data([55]), from: "2a19"), "Battery: 55%")
+        XCTAssertEqual(info.apply(Data("Watch7,9".utf8), from: "2A24"), Message("Model: %@", "Watch7,9"))
+        XCTAssertEqual(info.apply(Data([55]), from: "2a19"), Message("Battery: %@%%", "55"))
         XCTAssertEqual(info.modelName, "Apple Watch Series 10")
         XCTAssertEqual(info.batteryLevel, 55)
         XCTAssertNil(info.heartRate)
@@ -55,7 +55,7 @@ final class WatchCoreTests: XCTestCase {
         var info = WatchInfo()
         let message = info.apply(Data("SECRET123".utf8), from: GATT.serialNumber)
         XCTAssertEqual(info.serialNumber, "SECRET123")
-        XCTAssertEqual(message?.contains("SECRET123"), false)
+        XCTAssertEqual(message?.english.contains("SECRET123"), false)
     }
 
     func testWatchDetection() {
@@ -102,5 +102,17 @@ final class WatchCoreTests: XCTestCase {
         let intervals = [(0.0, 100.0), (20, 50), (50, 150), (200, 300)]
             .map { DateInterval(start: start + $0.0, end: start + $0.1) }
         XCTAssertEqual(HealthMath.coveredTime(intervals), 250)
+    }
+
+    func testMessagesFillInTheirValues() {
+        let message = Message("Battery: %@%%", "55")
+        XCTAssertEqual(message.english, "Battery: 55%")
+        XCTAssertEqual(message.text(using: "Pil: %%%@"), "Pil: %55")
+    }
+
+    func testAveragingShortensARecording() {
+        XCTAssertEqual(HealthMath.averaged([1, 3, 10, 20, 7], groupSize: 2), [2, 15, 7])
+        XCTAssertEqual(HealthMath.averaged([1, 2], groupSize: 0), [1, 2])
+        XCTAssertEqual(HealthMath.averaged([], groupSize: 4), [])
     }
 }

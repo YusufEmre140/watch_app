@@ -24,9 +24,11 @@ private struct RootView: View {
         #if os(iOS)
         TabView {
             HealthView()
-                .tabItem { Label("Health", systemImage: "heart.fill") }
+                .tabItem { Label(L("Health"), systemImage: "heart.fill") }
+            MusicView()
+                .tabItem { Label(L("Music"), systemImage: "music.note") }
             ContentView(manager: manager)
-                .tabItem { Label("Watch", systemImage: "applewatch") }
+                .tabItem { Label(L("Watch"), systemImage: "applewatch") }
         }
         #else
         ContentView(manager: manager)

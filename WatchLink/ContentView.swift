@@ -8,22 +8,22 @@ struct ContentView: View {
         NavigationStack {
             Form {
                 if let message = manager.errorMessage {
-                    Section { Label(message, systemImage: "exclamationmark.triangle") }
+                    Section { Label(L(message), systemImage: "exclamationmark.triangle") }
                 }
                 switch manager.state {
                 case .starting:
-                    ProgressSection(text: "Starting Bluetooth…")
+                    ProgressSection(text: L("Starting Bluetooth…"))
                 case .unavailable(let reason):
-                    Section { Label(reason, systemImage: "antenna.radiowaves.left.and.right.slash") }
+                    Section { Label(L(reason), systemImage: "antenna.radiowaves.left.and.right.slash") }
                 case .idle, .scanning:
                     ScanSection(manager: manager)
                 case .connecting(let name):
-                    ProgressSection(text: "Connecting to \(name)…", cancel: manager.disconnect)
+                    ProgressSection(text: L("Connecting to %@…", name), cancel: manager.disconnect)
                 case .readingServices(let name):
-                    ProgressSection(text: "Reading what \(name) offers…", cancel: manager.disconnect)
+                    ProgressSection(text: L("Reading what %@ offers…", name), cancel: manager.disconnect)
                 case .reconnecting(let name, let attempt):
                     ProgressSection(
-                        text: "Connection lost. Reconnecting to \(name), attempt \(attempt)…",
+                        text: L("Connection lost. Reconnecting to %@, attempt %@…", name, String(attempt)),
                         cancel: manager.disconnect)
                 case .connected(let name):
                     WatchSections(name: name, manager: manager)
@@ -32,6 +32,7 @@ struct ContentView: View {
             }
             .formStyle(.grouped)
             .navigationTitle("Pulsera")
+            .toolbar { LanguageMenu() }
         }
     }
 }
@@ -46,7 +47,7 @@ private struct ProgressSection: View {
                 ProgressView().controlSize(.small)
                 Text(text)
             }
-            if let cancel { Button("Cancel", action: cancel) }
+            if let cancel { Button(L("Cancel"), action: cancel) }
         }
     }
 }
@@ -62,21 +63,21 @@ private struct ScanSection: View {
 
     var body: some View {
         Section {
-            Button(isScanning ? "Stop Scanning" : "Scan for Watches") {
+            Button(L(isScanning ? "Stop Scanning" : "Scan for Watches")) {
                 isScanning ? manager.stopScan() : manager.startScan()
             }
             if manager.pairedWatch == nil {
-                Toggle("Show all Bluetooth devices", isOn: $showAll)
+                Toggle(L("Show all Bluetooth devices"), isOn: $showAll)
             } else {
                 ForgetButton(manager: manager)
             }
         } footer: {
-            Text(manager.pairedWatch.map { "This app only connects to \($0.name)." }
-                ?? "The first watch you connect becomes the only one this app uses.")
+            Text(manager.pairedWatch.map { L("This app only connects to %@.", $0.name) }
+                ?? L("The first watch you connect becomes the only one this app uses."))
         }
-        Section("Nearby") {
+        Section(L("Nearby")) {
             if visible.isEmpty {
-                Text(isScanning ? "Looking for watches…" : "No watches found yet.")
+                Text(L(isScanning ? "Looking for watches…" : "No watches found yet."))
                     .foregroundStyle(.secondary)
             }
             ForEach(visible) { watch in
@@ -88,8 +89,8 @@ private struct ScanSection: View {
                     if let signal = watch.signalStrength {
                         Text("\(signal) dBm").foregroundStyle(.secondary).monospacedDigit()
                     }
-                    Button("Connect") { manager.connect(to: watch) }
-                        .accessibilityLabel("Connect to \(watch.name)")
+                    Button(L("Connect")) { manager.connect(to: watch) }
+                        .accessibilityLabel(L("Connect to %@", watch.name))
                 }
             }
         }
@@ -101,13 +102,13 @@ private struct ForgetButton: View {
     @State private var isConfirming = false
 
     var body: some View {
-        Button("Use a Different Watch", role: .destructive) { isConfirming = true }
+        Button(L("Use a Different Watch"), role: .destructive) { isConfirming = true }
             .confirmationDialog(
-                "Use a different watch?", isPresented: $isConfirming, titleVisibility: .visible
+                L("Use a different watch?"), isPresented: $isConfirming, titleVisibility: .visible
             ) {
-                Button("Forget This Watch", role: .destructive, action: manager.forgetWatch)
+                Button(L("Forget This Watch"), role: .destructive, action: manager.forgetWatch)
             } message: {
-                Text("The next watch you connect becomes the one this app uses.")
+                Text(L("The next watch you connect becomes the one this app uses."))
             }
     }
 }
@@ -118,12 +119,13 @@ private struct WatchSections: View {
 
     var body: some View {
         let info = manager.info
-        Section("Connected") {
+        Section(L("Connected")) {
             Label(name, systemImage: "applewatch.radiowaves.left.and.right")
             row("Signal strength", info.signalStrength.map { "\($0) dBm" })
-            row("Last updated", info.lastUpdated?.formatted(date: .omitted, time: .standard))
+            row("Last updated", info.lastUpdated?.formatted(
+                Date.FormatStyle(date: .omitted, time: .standard, locale: AppLanguage.shared.locale)))
         }
-        Section("Information from the watch") {
+        Section(L("Information from the watch")) {
             row("Manufacturer", info.manufacturer)
             row("Model", info.modelName)
             if info.modelName != info.model { row("Model identifier", info.model) }
@@ -131,14 +133,15 @@ private struct WatchSections: View {
             row("Firmware", info.firmware)
             row("Hardware", info.hardware)
             row("Software", info.software)
-            row("Battery", info.batteryLevel.map { "\($0)%" })
-            row("Heart rate", info.heartRate.map { "\($0) bpm" })
+            row("Battery", info.batteryLevel.map { L("%@%%", String($0)) })
+            row("Heart rate", info.heartRate.map { L("%@ bpm", String($0)) })
             row("Watch time", info.watchTime.flatMap { Calendar.current.date(from: $0) }?
-                .formatted(date: .abbreviated, time: .shortened))
+                .formatted(Date.FormatStyle(
+                    date: .abbreviated, time: .shortened, locale: AppLanguage.shared.locale)))
         }
         Section {
-            Button("Refresh", action: manager.refresh)
-            Button("Disconnect", role: .destructive, action: manager.disconnect)
+            Button(L("Refresh"), action: manager.refresh)
+            Button(L("Disconnect"), role: .destructive, action: manager.disconnect)
         }
     }
 
@@ -146,7 +149,7 @@ private struct WatchSections: View {
     @ViewBuilder
     private func row(_ title: String, _ value: String?) -> some View {
         if let value {
-            LabeledContent(title) { Text(value).monospacedDigit().textSelection(.enabled) }
+            LabeledContent(L(title)) { Text(value).monospacedDigit().textSelection(.enabled) }
         }
     }
 }
@@ -155,12 +158,12 @@ private struct LogSection: View {
     let entries: [LogEntry]
 
     var body: some View {
-        Section("Connection log") {
+        Section(L("Connection log")) {
             ForEach(entries.suffix(12).reversed()) { entry in
                 HStack(alignment: .firstTextBaseline) {
                     Text(entry.date, format: .dateTime.hour().minute().second())
                         .foregroundStyle(.secondary).monospacedDigit()
-                    Text(entry.message)
+                    Text(L(entry.message))
                 }
                 .font(.caption)
             }

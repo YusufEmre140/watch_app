@@ -62,6 +62,14 @@ connection is needed:
 4. For live heart rate, the iPhone opens the watch app and a workout session keeps the heart
    sensor on. It ends after 10 minutes, and no workout is saved.
 
+The ECG recording is averaged from 512 to 128 values per second to keep the message small, and
+is left out of live heart rate updates.
+
+## Languages
+
+The English texts are the keys, and `Shared/tr.lproj` holds the Turkish ones. The choice is
+saved on the iPhone and sent to the watch.
+
 ## Testing
 
 - **Automated:** decoding of every value, watch detection and the retry rule.

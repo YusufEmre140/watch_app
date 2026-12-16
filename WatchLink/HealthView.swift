@@ -1,5 +1,4 @@
 #if os(iOS)
-import Charts
 import SwiftUI
 import WatchCore
 
@@ -7,6 +6,8 @@ struct HealthView: View {
     @State private var receiver = WatchReceiver()
     @State private var isStartingLive = false
     @Environment(\.scenePhase) private var scenePhase
+
+    private var locale: Locale { AppLanguage.shared.locale }
 
     private var isDemo: Bool {
         #if DEBUG
@@ -23,9 +24,9 @@ struct HealthView: View {
                     summaryList(snapshot)
                 } else {
                     ContentUnavailableView {
-                        Label("Waiting for Your Watch", systemImage: "applewatch.radiowaves.left.and.right")
+                        Label(L("Waiting for Your Watch"), systemImage: "applewatch.radiowaves.left.and.right")
                     } description: {
-                        Text(receiver.errorMessage ?? (receiver.isWatchAppInstalled
+                        Text(receiver.errorMessage ?? L(receiver.isWatchAppInstalled
                             ? "Open Pulsera on your watch and allow access to your health data."
                             : "Install Pulsera on your watch first."))
                     } actions: {
@@ -33,7 +34,8 @@ struct HealthView: View {
                     }
                 }
             }
-            .navigationTitle("Health")
+            .navigationTitle(L("Health"))
+            .toolbar { LanguageMenu() }
         }
         .onAppear {
             #if DEBUG
@@ -41,13 +43,14 @@ struct HealthView: View {
             #endif
             receiver.start()
         }
+        .onChange(of: AppLanguage.shared.code) { receiver.sendLanguage() }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { receiver.requestUpdate() }
         }
     }
 
     private func liveButton(isLive: Bool) -> some View {
-        Button(isLive ? "Stop Live Heart Rate" : "Start Live Heart Rate") {
+        Button(L(isLive ? "Stop Live Heart Rate" : "Start Live Heart Rate")) {
             if isLive { return receiver.stopLive() }
             isStartingLive = true
             Task {
@@ -62,39 +65,46 @@ struct HealthView: View {
         let data = snapshot.summary
         return List {
             if isDemo {
-                Section { Label("Sample data, not real measurements", systemImage: "info.circle") }
+                Section { Label(L("Sample data, not real measurements"), systemImage: "info.circle") }
             }
             if let message = receiver.errorMessage {
                 Section { Label(message, systemImage: "exclamationmark.triangle") }
             }
             Section {
                 row("Battery", snapshot.isCharging ? "battery.100percent.bolt" : "battery.75percent",
-                    snapshot.batteryLevel.map { "\($0)%" })
+                    snapshot.batteryLevel.map { L("%@%%", String($0)) })
                 LabeledContent {
-                    Text(snapshot.date, format: .dateTime.day().month().hour().minute().second())
+                    Text(snapshot.date.formatted(
+                        .dateTime.day().month().hour().minute().second().locale(locale)))
                         .monospacedDigit()
                 } label: {
-                    Label("Received", systemImage: "arrow.down.circle")
+                    Label(L("Received"), systemImage: "arrow.down.circle")
                 }
                 // Live mode ends if the watch goes out of reach, so do not claim it is still on.
                 liveButton(isLive: snapshot.isLive && (receiver.isReachable || isDemo))
             } header: {
-                Text("Your watch")
+                Text(L("Your watch"))
             } footer: {
-                Text("Live mode stops after 10 minutes to protect the watch's battery. To update without it, open Pulsera on the watch.")
+                Text(L("Live mode stops after 10 minutes to protect the watch's battery. To update without it, open Pulsera on the watch."))
             }
-            Section("Activity today") {
+            Section(L("Activity today")) {
                 if let move = data.move, let exercise = data.exercise, let stand = data.stand {
                     ActivityRings(move: move, exercise: exercise, stand: stand)
                 }
                 row("Steps", "figure.walk", data.steps.map { number($0) })
                 row("Distance", "map", data.distance.map { number($0, digits: 2) + " km" })
                 row("Flights climbed", "figure.stairs", data.flights.map { number($0) })
+                row("Time in daylight", "sun.max", data.daylight.map { duration($0 * 60) })
             }
-            Section("Heart") {
-                reading("Heart rate", "heart.fill", data.heartRate) { number($0) + " bpm" }
-                if !data.heartRateToday.isEmpty { HeartRateChart(ranges: data.heartRateToday) }
-                reading("Resting heart rate", "heart", data.restingHeartRate) { number($0) + " bpm" }
+            Section(L("Heart")) {
+                reading("Heart rate", "heart.fill", data.heartRate) { L("%@ bpm", number($0)) }
+                if !data.heartRateToday.isEmpty { 
+                    HourlyRangeChart(ranges: data.heartRateToday, unit: L("bpm"), color: .red)
+                }
+                reading("Walking heart rate", "figure.walk.motion", data.walkingHeartRate) {
+                    L("%@ bpm", number($0))
+                }
+                reading("Resting heart rate", "heart", data.restingHeartRate) { L("%@ bpm", number($0)) }
                 reading("Heart rate variability", "waveform.path.ecg", data.heartRateVariability) {
                     number($0) + " ms"
                 }
@@ -102,22 +112,49 @@ struct HealthView: View {
                     number($0, digits: 1) + " VO₂ max"
                 }
             }
-            Section("Sleep last night") {
+            Section {
+                if let ecg = data.ecg {
+                    LabeledContent {
+                        VStack(alignment: .trailing) {
+                            Text(L(ecg.result))
+                            if let rate = ecg.heartRate { Text(L("%@ bpm", number(rate))).font(.caption) }
+                        }
+                    } label: {
+                        Label(L("Result"), systemImage: "waveform.path.ecg.rectangle")
+                        Text(ecg.date.formatted(
+                            .dateTime.day().month().year().hour().minute().locale(locale)))
+                    }
+                    if !ecg.microvolts.isEmpty { ECGChart(ecg: ecg) }
+                } else {
+                    Text(L("No ECG recording")).foregroundStyle(.secondary)
+                }
+            } header: {
+                Text(L("Last ECG"))
+            } footer: {
+                Text(L("Record an ECG with the ECG app on your watch, then open Pulsera there. This is not a diagnosis."))
+            }
+            Section(L("Sound around you")) {
+                reading("Sound level", "ear", data.noise) { number($0) + " dB" }
+                if !data.noiseToday.isEmpty {
+                    HourlyRangeChart(ranges: data.noiseToday, unit: "dB", color: .orange)
+                }
+            }
+            Section(L("Sleep last night")) {
                 row("Asleep", "bed.double.fill", data.sleep.map(duration))
                 row("Deep", "moon.zzz", data.deepSleep.map(duration))
                 row("REM", "moon.stars", data.remSleep.map(duration))
             }
-            Section("Body") {
-                reading("Blood oxygen", "lungs", data.bloodOxygen) { number($0 * 100) + "%" }
+            Section(L("Body")) {
+                reading("Blood oxygen", "lungs", data.bloodOxygen) { L("%@%%", number($0 * 100)) }
                 reading("Respiratory rate", "wind", data.respiratoryRate) {
-                    number($0, digits: 1) + " breaths/min"
+                    L("%@ breaths/min", number($0, digits: 1))
                 }
                 reading("Wrist temperature", "thermometer.medium", data.wristTemperature) {
                     number($0, digits: 1) + " °C"
                 }
             }
-            Section("Recent workouts") {
-                if data.workouts.isEmpty { Text("No workouts").foregroundStyle(.secondary) }
+            Section(L("Recent workouts")) {
+                if data.workouts.isEmpty { Text(L("No workouts")).foregroundStyle(.secondary) }
                 ForEach(data.workouts) { workout in
                     LabeledContent {
                         VStack(alignment: .trailing) {
@@ -125,14 +162,14 @@ struct HealthView: View {
                             if let calories = workout.calories { Text(number(calories) + " kcal").font(.caption) }
                         }
                     } label: {
-                        Text(workout.name)
-                        Text(workout.start, format: .dateTime.day().month().hour().minute())
+                        Text(L(workout.name))
+                        Text(workout.start.formatted(.dateTime.day().month().hour().minute().locale(locale)))
                     }
                 }
             }
             Section {
             } footer: {
-                Text("Measured and sent by your watch. If everything is missing, allow access on the watch under Settings, Health, Apps, Pulsera.")
+                Text(L("Measured and sent by your watch. If everything is missing, allow access on the watch under Settings, Health, Apps, Pulsera."))
             }
         }
         .refreshable { receiver.requestUpdate() }
@@ -140,9 +177,9 @@ struct HealthView: View {
 
     private func row(_ title: String, _ icon: String, _ value: String?) -> some View {
         LabeledContent {
-            Text(value ?? "No data").monospacedDigit()
+            Text(value ?? L("No data")).monospacedDigit()
         } label: {
-            Label(title, systemImage: icon)
+            Label(L(title), systemImage: icon)
         }
     }
 
@@ -151,22 +188,22 @@ struct HealthView: View {
     ) -> some View {
         LabeledContent {
             VStack(alignment: .trailing) {
-                Text(reading.map { format($0.value) } ?? "No data").monospacedDigit()
+                Text(reading.map { format($0.value) } ?? L("No data")).monospacedDigit()
                 if let date = reading?.date {
-                    Text(date, format: .relative(presentation: .named)).font(.caption)
+                    Text(date.formatted(.relative(presentation: .named).locale(locale))).font(.caption)
                 }
             }
         } label: {
-            Label(title, systemImage: icon)
+            Label(L(title), systemImage: icon)
         }
     }
 
     private func number(_ value: Double, digits: Int = 0) -> String {
-        value.formatted(.number.precision(.fractionLength(digits)))
+        value.formatted(.number.precision(.fractionLength(digits)).locale(locale))
     }
 
     private func duration(_ seconds: TimeInterval) -> String {
-        Duration.seconds(seconds).formatted(.units(allowed: [.hours, .minutes], width: .abbreviated))
+        Duration.seconds(seconds).formatted(.units(allowed: [.hours, .minutes], width: .abbreviated).locale(locale))
     }
 }
 
@@ -186,8 +223,8 @@ private struct ActivityRings: View {
             .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 8) {
                 legend("Move", move, "kcal", .pink)
-                legend("Exercise", exercise, "min", .green)
-                legend("Stand", stand, "h", .cyan)
+                legend("Exercise", exercise, L("min"), .green)
+                legend("Stand", stand, L("h"), .cyan)
             }
         }
         .padding(.vertical, 8)
@@ -210,59 +247,11 @@ private struct ActivityRings: View {
         HStack(spacing: 8) {
             Circle().fill(color).frame(width: 10, height: 10)
             VStack(alignment: .leading) {
-                Text(title).font(.caption).foregroundStyle(.secondary)
+                Text(L(title)).font(.caption).foregroundStyle(.secondary)
                 Text("\(Int(ring.value)) / \(Int(ring.goal)) \(unit)").monospacedDigit()
             }
         }
         .accessibilityElement(children: .combine)
-    }
-}
-
-/// Each bar spans the lowest and highest heart rate of one hour. Touch a bar for its values.
-private struct HeartRateChart: View {
-    let ranges: [HourlyRange]
-    @State private var selectedDate: Date?
-
-    private var selected: HourlyRange? {
-        selectedDate.flatMap { date in
-            ranges.first { date >= $0.hour && date < $0.hour + 3600 }
-        }
-    }
-
-    var body: some View {
-        let day = Calendar.current.startOfDay(for: ranges[0].hour)
-        VStack(alignment: .leading, spacing: 8) {
-            Text(caption).font(.caption).foregroundStyle(.secondary).monospacedDigit()
-            Chart(ranges) { range in
-                BarMark(
-                    x: .value("Hour", range.hour + 1800),
-                    // A single measurement still gets a visible mark.
-                    yStart: .value("Lowest", Double(range.low) - (range.low == range.high ? 1 : 0)),
-                    yEnd: .value("Highest", Double(range.high) + (range.low == range.high ? 1 : 0)),
-                    width: 6)
-                .cornerRadius(3)
-                .foregroundStyle(.red.opacity(selected == nil || selected == range ? 1 : 0.35))
-                .accessibilityLabel(range.hour.formatted(.dateTime.hour()))
-                .accessibilityValue("\(range.low) to \(range.high) beats per minute")
-            }
-            .chartXScale(domain: day...(day + 86400))
-            .chartYScale(domain: .automatic(includesZero: false))
-            .chartXAxis {
-                AxisMarks(values: .stride(by: .hour, count: 6)) {
-                    AxisGridLine()
-                    AxisValueLabel(format: .dateTime.hour())
-                }
-            }
-            .chartXSelection(value: $selectedDate)
-            .frame(height: 150)
-        }
-        .padding(.vertical, 4)
-    }
-
-    private var caption: String {
-        guard let selected else { return "Today by hour, lowest to highest (bpm)" }
-        let hour = selected.hour.formatted(date: .omitted, time: .shortened)
-        return "From \(hour): \(selected.low)–\(selected.high) bpm"
     }
 }
 
@@ -281,12 +270,27 @@ private extension WatchSnapshot {
                     .init(hour: today + Double($0.0) * 3600, low: $0.1, high: $0.2)
                 },
                 restingHeartRate: .init(value: 57, date: Date() - 3600),
+                walkingHeartRate: .init(value: 96, date: Date() - 4000),
                 heartRateVariability: .init(value: 48, date: Date() - 7200),
+                ecg: .init(
+                    date: Date() - 260000, result: "Sinus rhythm", heartRate: 68,
+                    microvolts: (0..<(30 * 128)).map { index in
+                        let beat = Double(index % 112) / 112
+                        func wave(_ at: Double, _ width: Double, _ height: Double) -> Double {
+                            height * exp(-pow((beat - at) / width, 2))
+                        }
+                        return Int(wave(0.2, 0.03, 120) - wave(0.33, 0.01, 110) + wave(0.36, 0.012, 900)
+                            - wave(0.39, 0.012, 220) + wave(0.6, 0.05, 240))
+                    }),
                 bloodOxygen: .init(value: 0.97, date: Date() - 5400),
                 respiratoryRate: .init(value: 14.5, date: Date() - 30000),
                 wristTemperature: .init(value: 35.8, date: Date() - 30000),
                 cardioFitness: .init(value: 43.2, date: Date() - 200000),
-                steps: 7384, distance: 5.42, flights: 6,
+                noise: .init(value: 63, date: Date() - 900),
+                noiseToday: hours.map {
+                    .init(hour: today + Double($0.0) * 3600, low: $0.1 - 15, high: $0.2 - 22)
+                },
+                daylight: 74, steps: 7384, distance: 5.42, flights: 6,
                 sleep: 26100, deepSleep: 3900, remSleep: 5700,
                 workouts: [.init(
                     id: UUID(), name: "Running", start: Date() - 90000, duration: 1920, calories: 301)]),

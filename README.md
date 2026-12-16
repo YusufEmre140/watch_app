@@ -20,9 +20,21 @@ its folders keep the working name WatchLink.
 **Health tab** (iPhone with an Apple Watch)
 
 - Battery, activity rings, steps, distance, heart rate, sleep, blood oxygen, workouts and more
+- Sound level around you through the day, in decibels
+- The last recording made with the watch's ECG app, drawn on ECG paper
 - Live heart rate, which stops after 10 minutes to protect the watch's battery
 - Measurements are read on the watch. The iPhone's own health records are never read,
   and nothing leaves your devices
+
+**Music tab** (iPhone)
+
+- Shows and controls the song playing in Apple Music on the iPhone
+- Apple gives apps no access to songs from other music apps. The watch app has a second page,
+  Apple's own Now Playing view, which controls whatever is playing
+
+**Turkish and English**
+
+- The globe button switches the language inside the app, and the watch follows
 
 ## Run it
 
@@ -51,6 +63,6 @@ With a free Apple account, an installed app works for 7 days and then has to be 
 | `WatchLink/` | iPhone and Mac app |
 | `WatchLinkWatch/` | Apple Watch app |
 | `docs/icon/` | The script that draws the app icon |
-| `Shared/` | The data the watch sends to the iPhone |
+| `Shared/` | The data the watch sends to the iPhone, the language setting and translations |
 
 Run the unit tests with `cd WatchCore && swift test`.

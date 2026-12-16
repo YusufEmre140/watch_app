@@ -11,6 +11,7 @@ final class HealthStore {
         .heartRate, .restingHeartRate, .heartRateVariabilitySDNN, .oxygenSaturation,
         .respiratoryRate, .appleSleepingWristTemperature, .vo2Max, .stepCount,
         .distanceWalkingRunning, .flightsClimbed, .activeEnergyBurned,
+        .walkingHeartRateAverage, .environmentalAudioExposure, .timeInDaylight,
     ]
 
     /// This watch's model identifier, such as "Watch7,9".
@@ -26,6 +27,7 @@ final class HealthStore {
     func requestAccess() async throws {
         var types: Set<HKObjectType> = [
             .activitySummaryType(), .workoutType(), HKCategoryType(.sleepAnalysis),
+            .electrocardiogramType(),
         ]
         types.formUnion(Self.quantityTypes.map { HKQuantityType($0) })
         try await store.requestAuthorization(toShare: [.workoutType()], read: types)
@@ -51,6 +53,7 @@ final class HealthStore {
 
         result.heartRate = try await latest(.heartRate, Self.bpm)
         result.restingHeartRate = try await latest(.restingHeartRate, Self.bpm)
+        result.walkingHeartRate = try await latest(.walkingHeartRateAverage, Self.bpm)
         result.heartRateVariability = try await latest(
             .heartRateVariabilitySDNN, .secondUnit(with: .milli))
         result.bloodOxygen = try await latest(.oxygenSaturation, .percent())
@@ -62,6 +65,13 @@ final class HealthStore {
         let heartRates = try await quantities(.heartRate, since: today)
         result.heartRateToday = HealthMath.hourlyRanges(
             heartRates.map { ($0.startDate, $0.quantity.doubleValue(for: Self.bpm)) })
+        let decibels = HKUnit.decibelAWeightedSoundPressureLevel()
+        result.noise = try await latest(.environmentalAudioExposure, decibels)
+        let noise = try await quantities(.environmentalAudioExposure, since: today)
+        result.noiseToday = HealthMath.hourlyRanges(
+            noise.map { ($0.startDate, $0.quantity.doubleValue(for: decibels)) })
+        result.daylight = try await total(.timeInDaylight, .minute(), since: today)
+        result.ecg = try await latestECG()
         result.steps = try await total(.stepCount, .count(), since: today)
         result.distance = try await total(
             .distanceWalkingRunning, .meterUnit(with: .kilo), since: today)
@@ -119,6 +129,25 @@ final class HealthStore {
             .map { .init(value: $0.quantity.doubleValue(for: unit), date: $0.endDate) }
     }
 
+    /// The last recording made with the ECG app on this watch.
+    private func latestECG() async throws -> HealthSummary.ECG? {
+        let year = DateInterval(start: Date() - 365 * 86400, end: Date())
+        guard let ecg = try await samples(.electrocardiogramType(), in: year, limit: 20)
+            .first as? HKElectrocardiogram else { return nil }
+        var values: [Double] = []
+        for try await measurement in HKElectrocardiogramQueryDescriptor(ecg).results(for: store) {
+            if let voltage = measurement.quantity(for: .appleWatchSimilarToLeadI) {
+                values.append(voltage.doubleValue(for: .voltUnit(with: .micro)))
+            }
+        }
+        let rate = ecg.samplingFrequency?.doubleValue(for: .hertz()) ?? 512
+        return .init(
+            date: ecg.startDate, result: ecg.classification.label,
+            heartRate: ecg.averageHeartRate?.doubleValue(for: Self.bpm),
+            microvolts: HealthMath.averaged(
+                values, groupSize: Int(rate) / HealthSummary.ECG.samplesPerSecond))
+    }
+
     private func total(
         _ id: HKQuantityTypeIdentifier, _ unit: HKUnit, since start: Date
     ) async throws -> Double? {
@@ -143,6 +172,19 @@ final class HealthStore {
         let query = HKActivitySummaryQueryDescriptor(
             predicate: HKQuery.predicateForActivitySummary(with: day))
         return try await query.result(for: store).first
+    }
+}
+
+private extension HKElectrocardiogram.Classification {
+    var label: String {
+        switch self {
+        case .sinusRhythm: "Sinus rhythm"
+        case .atrialFibrillation: "Atrial fibrillation"
+        case .inconclusiveLowHeartRate: "Inconclusive, low heart rate"
+        case .inconclusiveHighHeartRate: "Inconclusive, high heart rate"
+        case .inconclusivePoorReading: "Inconclusive, poor recording"
+        default: "Inconclusive"
+        }
     }
 }
 

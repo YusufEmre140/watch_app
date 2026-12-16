@@ -1,0 +1,4 @@
+"NSBluetoothAlwaysUsageDescription" = "Pulsera, akıllı saatinizi bulmak ve bilgilerini okumak için Bluetooth kullanır.";
+"NSAppleMusicUsageDescription" = "Pulsera, Apple Music'te çalan şarkıyı gösterir ve kontrol eder.";
+"NSHealthShareUsageDescription" = "Pulsera bu iPhone'daki sağlık kayıtlarını okumaz.";
+"NSHealthUpdateUsageDescription" = "Canlı nabız için saatinizde Pulsera'yı açmak üzere gerekir. Antrenman kaydedilmez.";
