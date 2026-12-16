@@ -12,18 +12,7 @@ and sends them to the iPhone.
 
 ## How it works
 
-```mermaid
-flowchart LR
-    subgraph Watch["Smartwatch"]
-        GATT["GATT services"]
-        Store["Sensors and HealthKit"] --> WatchApp["Pulsera for Apple Watch"]
-    end
-    subgraph Phone["iPhone"]
-        App["Pulsera"]
-    end
-    GATT -- "Bluetooth Low Energy" --> App
-    WatchApp -- "WatchConnectivity" --> App
-```
+<img src="docs/connections.svg" width="760" alt="The watch sends its standard Bluetooth data over Bluetooth Low Energy, and the health data from the Pulsera watch app over WatchConnectivity, to Pulsera on the iPhone">
 
 There are two connections, because an Apple Watch does not offer its health data over standard
 Bluetooth services:
