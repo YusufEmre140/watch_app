@@ -7,7 +7,7 @@ Tested on 16 and 17 December 2026 with a Mac, an iPhone 16 Pro Max and an Apple 
 `swift test` in `WatchCore`: 19 tests, 0 failures. They cover decoding of every value,
 rejection of malformed data, watch detection, the retry delays, remembering one watch, leaving
 out data from other devices, hourly ranges, sleep time, shortening an ECG recording and
-translatable messages. All 172 texts have a Turkish translation.
+translatable messages. All 174 texts have a Turkish translation.
 
 The app builds for macOS, iOS and watchOS.
 
@@ -23,6 +23,7 @@ The app builds for macOS, iOS and watchOS.
 | The same with the watch app stopped | Passed: new values arrived after about 34 seconds |
 | The same right after installing, before the watch app was opened once | No answer within 25 seconds; it works after opening it once |
 | Watch tab on the iPhone | Passed: connected and read the manufacturer and model |
+| Connection lost by moving the watch out of range | Passed: the app reconnected by itself when the watch came back |
 | Move calories just after midnight | Fixed: an old 0 stayed on screen, so values are now requested every minute instead of every 5 |
 
 The Music tab crashed on the iPhone whenever the song changed. Crash reports showed that comparing
@@ -65,7 +66,6 @@ Log of one connection:
 
 - Battery, heart rate and time over standard Bluetooth services: this watch does not offer
   them that way, so only their decoding is tested.
-- Retrying after an unexpected disconnect: only the retry delays are tested.
 - Choosing a different watch.
 - ECG, sound level, time in daylight, walking heart rate, wrist temperature, cardio fitness and
   workouts: the test watch gave the app no such records, so the app leaves them out. They have only

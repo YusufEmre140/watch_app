@@ -49,7 +49,7 @@ GATT services the app reads, if the watch offers them:
 | WatchConnectivity | Data transfer between the watch app and the iPhone app |
 | HealthKit | Reading the measurements on the watch |
 | Swift Charts | Heart rate, sleep and history charts |
-| MediaPlayer | Showing and controlling the song in Apple Music |
+| MediaPlayer, AVKit | Showing and controlling the song in Apple Music, and choosing the audio output |
 | XCTest | Unit tests |
 
 No third-party libraries are used.
@@ -87,6 +87,7 @@ Tested with an iPhone 16 Pro Max, an Apple Watch Series 10 and a Mac.
 | Finding the watch | Passed, in 2 to 3 seconds |
 | Connecting and reading manufacturer and model | Passed, in 4 to 5 seconds |
 | Disconnecting, and reconnecting when the app is reopened | Passed |
+| Losing the connection by moving the watch out of range | Passed, reconnected by itself |
 | Receiving health data from the watch | Passed, about half a second after a request |
 
 This Apple Watch offers only Device Information over standard Bluetooth, so reading the battery,

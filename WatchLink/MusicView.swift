@@ -155,6 +155,7 @@ struct MusicView: View {
                 Spacer()
                 control("Next", "forward.fill", music.next)
             }
+            OutputButton()
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 28)
