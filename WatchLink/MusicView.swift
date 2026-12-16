@@ -1,6 +1,7 @@
 #if os(iOS)
 import MediaPlayer
 import SwiftUI
+import WatchCore
 
 /// Follows the song playing in Apple Music on this iPhone.
 /// Apple gives apps no access to songs played by other apps, or to what plays on the watch.
@@ -29,7 +30,12 @@ final class MusicModel {
         isPlaying = player.playbackState == .playing
     }
 
-    var position: TimeInterval { player?.currentPlaybackTime ?? 0 }
+    var length: TimeInterval { Playback.position(song?.playbackDuration ?? 0, in: .greatestFiniteMagnitude) }
+    var position: TimeInterval { Playback.position(player?.currentPlaybackTime ?? 0, in: length) }
+
+    func seek(to seconds: TimeInterval) {
+        player?.currentPlaybackTime = Playback.position(seconds, in: length)
+    }
 
     func playOrPause() { isPlaying ? player?.pause() : player?.play() }
     func next() { player?.skipToNextItem() }
@@ -38,6 +44,8 @@ final class MusicModel {
 
 struct MusicView: View {
     @State private var music = MusicModel()
+    /// Where the finger is while dragging the slider.
+    @State private var dragged: TimeInterval?
 
     var body: some View {
         NavigationStack {
@@ -58,9 +66,15 @@ struct MusicView: View {
         }
         .task { await music.start() }
         .onReceive(NotificationCenter.default.publisher(
-            for: .MPMusicPlayerControllerNowPlayingItemDidChange)) { _ in music.update() }
+            for: .MPMusicPlayerControllerNowPlayingItemDidChange)
+            // These can arrive on a background thread.
+            .receive(on: DispatchQueue.main)) { _ in
+                dragged = nil
+                music.update()
+            }
         .onReceive(NotificationCenter.default.publisher(
-            for: .MPMusicPlayerControllerPlaybackStateDidChange)) { _ in music.update() }
+            for: .MPMusicPlayerControllerPlaybackStateDidChange)
+            .receive(on: DispatchQueue.main)) { _ in music.update() }
         .onReceive(NotificationCenter.default.publisher(
             for: UIApplication.didBecomeActiveNotification)) { _ in music.update() }
     }
@@ -86,23 +100,36 @@ struct MusicView: View {
             }
             .multilineTextAlignment(.center)
             TimelineView(.periodic(from: .now, by: 1)) { _ in
-                let length = max(song.playbackDuration, 1)
-                let position = min(max(music.position, 0), length)
+                let position = dragged ?? music.position
                 VStack {
-                    ProgressView(value: position, total: length)
+                    Slider(
+                        value: Binding(get: { position }, set: { dragged = $0 }),
+                        in: 0...max(music.length, 1)
+                    ) {
+                        Text(L("Position"))
+                    } onEditingChanged: { isDragging in
+                        if !isDragging, let target = dragged {
+                            music.seek(to: target)
+                            dragged = nil
+                        }
+                    }
+                    .accessibilityValue(time(position))
+                    .disabled(music.length == 0)
                     HStack {
                         Text(time(position))
                         Spacer()
-                        Text(time(song.playbackDuration))
+                        Text(time(music.length))
                     }
                     .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
                 }
             }
-            HStack(spacing: 48) {
+            HStack(spacing: 18) {
                 control("Previous", "backward.fill", music.previous)
+                control("Back 10 seconds", "gobackward.10") { music.seek(to: music.position - 10) }
                 control(music.isPlaying ? "Pause" : "Play",
                         music.isPlaying ? "pause.fill" : "play.fill", music.playOrPause)
                     .font(.largeTitle)
+                control("Forward 10 seconds", "goforward.10") { music.seek(to: music.position + 10) }
                 control("Next", "forward.fill", music.next)
             }
             .font(.title)

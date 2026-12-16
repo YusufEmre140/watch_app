@@ -4,10 +4,10 @@ Tested on 16 December 2026 with a Mac, an iPhone 16 Pro Max and an Apple Watch S
 
 ## Automated tests
 
-`swift test` in `WatchCore`: 16 tests, 0 failures. They cover decoding of every value,
+`swift test` in `WatchCore`: 17 tests, 0 failures. They cover decoding of every value,
 rejection of malformed data, watch detection, the retry delays, remembering one watch, leaving
 out data from other devices, hourly ranges, sleep time, shortening an ECG recording and
-translatable messages. All 160 texts have a Turkish translation.
+translatable messages. All 163 texts have a Turkish translation.
 
 The app builds for macOS, iOS and watchOS.
 

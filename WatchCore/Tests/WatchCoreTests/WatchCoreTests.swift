@@ -115,4 +115,12 @@ final class WatchCoreTests: XCTestCase {
         XCTAssertEqual(HealthMath.averaged([1, 2], groupSize: 0), [1, 2])
         XCTAssertEqual(HealthMath.averaged([], groupSize: 4), [])
     }
+
+    func testPlaybackPositionIsAlwaysUsable() {
+        XCTAssertEqual(Playback.position(.nan, in: 200), 0)
+        XCTAssertEqual(Playback.position(50, in: .nan), 0)
+        XCTAssertEqual(Playback.position(-5, in: 200), 0)
+        XCTAssertEqual(Playback.position(250, in: 200), 200)
+        XCTAssertEqual(Playback.position(50, in: 200), 50)
+    }
 }

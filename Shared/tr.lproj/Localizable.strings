@@ -158,3 +158,6 @@
 "Start Live" = "Canlı Başlat";
 "Send to iPhone" = "iPhone'a Gönder";
 "Sent at %@" = "Gönderildi: %@";
+"Position" = "Konum";
+"Back 10 seconds" = "10 saniye geri";
+"Forward 10 seconds" = "10 saniye ileri";
