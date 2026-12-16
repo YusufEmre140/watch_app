@@ -59,11 +59,13 @@ connection is needed:
 2. It sends them to the iPhone app with WatchConnectivity, which uses Bluetooth when the two
    are close. Only the watch paired with that iPhone can do this.
 3. If the iPhone app is closed, the latest values wait and are shown when it opens.
-4. For live heart rate, the iPhone opens the watch app and a workout session keeps the heart
-   sensor on. It ends after 10 minutes, and no workout is saved.
+4. Updates are automatic:
+   - every minute while the watch app is on screen
+   - when the iPhone app is opened, and every minute while it stays open; the request wakes
+     the watch app if needed
+   - every 15 minutes in the background, as a request: watchOS picks the real time to save battery
 
-The ECG recording is averaged from 512 to 128 values per second to keep the message small, and
-is left out of live heart rate updates.
+The ECG recording is averaged from 512 to 128 values per second to keep the message small.
 
 ## Languages
 
@@ -74,4 +76,4 @@ saved on the iPhone and sent to the watch.
 
 - **Automated:** decoding of every value, watch detection and the retry rule.
 - **On a real watch:** scan, connect, read, refresh, disconnect, reconnect on launch.
-- **On a real iPhone and watch:** health values arrive, and live heart rate keeps updating.
+- **On a real iPhone and watch:** health values arrive, also without touching the watch.

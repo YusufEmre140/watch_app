@@ -1,4 +1,3 @@
-import HealthKit
 import SwiftUI
 import WatchKit
 
@@ -25,18 +24,26 @@ final class AppDelegate: NSObject, WKApplicationDelegate {
         model.start()
     }
 
-    func applicationDidBecomeActive() {
-        Task { await model.refresh() }
-    }
-
-    /// Called when the iPhone app starts live mode.
-    func handle(_ workoutConfiguration: HKWorkoutConfiguration) {
-        Task { await model.startLive() }
+    /// Called for the scheduled refresh, and when the iPhone asked for new values.
+    func handle(_ backgroundTasks: Set<WKRefreshBackgroundTask>) {
+        for task in backgroundTasks {
+            switch task {
+            case is WKApplicationRefreshBackgroundTask, is WKWatchConnectivityRefreshBackgroundTask:
+                model.scheduleBackgroundRefresh()
+                Task {
+                    await model.refresh()
+                    task.setTaskCompletedWithSnapshot(false)
+                }
+            default:
+                task.setTaskCompletedWithSnapshot(false)
+            }
+        }
     }
 }
 
 private struct WatchView: View {
     let model: WatchModel
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         let summary = model.snapshot.summary
@@ -51,9 +58,6 @@ private struct WatchView: View {
                         Text(date, style: .time).font(.caption).foregroundStyle(.secondary)
                     }
                 }
-                Button(L(model.snapshot.isLive ? "Stop Live" : "Start Live")) {
-                    Task { model.snapshot.isLive ? model.stopLive() : await model.startLive() }
-                }
                 if let steps = summary.steps { LabeledContent(L("Steps"), value: steps, format: .number.precision(.fractionLength(0))) }
                 Button(L("Send to iPhone")) { Task { await model.refresh() } }
                 if let error = model.errorMessage {
@@ -63,6 +67,12 @@ private struct WatchView: View {
                 }
             }
             .navigationTitle("Pulsera")
+        }
+        .task(id: scenePhase) {
+            while scenePhase == .active && !Task.isCancelled {
+                await model.refresh()
+                try? await Task.sleep(for: WatchModel.foregroundInterval)
+            }
         }
     }
 }

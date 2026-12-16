@@ -23,14 +23,13 @@ final class HealthStore {
         }
     }()
 
-    /// Sharing the workout type is what allows live mode; no workout is ever saved.
     func requestAccess() async throws {
         var types: Set<HKObjectType> = [
             .activitySummaryType(), .workoutType(), HKCategoryType(.sleepAnalysis),
             .electrocardiogramType(),
         ]
         types.formUnion(Self.quantityTypes.map { HKQuantityType($0) })
-        try await store.requestAuthorization(toShare: [.workoutType()], read: types)
+        try await store.requestAuthorization(toShare: [], read: types)
     }
 
     func load() async throws -> HealthSummary {

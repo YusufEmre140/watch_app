@@ -4,7 +4,6 @@ import WatchCore
 
 struct HealthView: View {
     @State private var receiver = WatchReceiver()
-    @State private var isStartingLive = false
     @Environment(\.scenePhase) private var scenePhase
 
     private var locale: Locale { AppLanguage.shared.locale }
@@ -26,11 +25,9 @@ struct HealthView: View {
                     ContentUnavailableView {
                         Label(L("Waiting for Your Watch"), systemImage: "applewatch.radiowaves.left.and.right")
                     } description: {
-                        Text(receiver.errorMessage ?? L(receiver.isWatchAppInstalled
+                        Text(L(receiver.isWatchAppInstalled
                             ? "Open Pulsera on your watch and allow access to your health data."
                             : "Install Pulsera on your watch first."))
-                    } actions: {
-                        if receiver.isWatchAppInstalled { liveButton(isLive: false) }
                     }
                 }
             }
@@ -43,22 +40,13 @@ struct HealthView: View {
             #endif
             receiver.start()
         }
-        .onChange(of: AppLanguage.shared.code) { receiver.sendLanguage() }
-        .onChange(of: scenePhase) { _, phase in
-            if phase == .active { receiver.requestUpdate() }
-        }
-    }
-
-    private func liveButton(isLive: Bool) -> some View {
-        Button(L(isLive ? "Stop Live Heart Rate" : "Start Live Heart Rate")) {
-            if isLive { return receiver.stopLive() }
-            isStartingLive = true
-            Task {
-                await receiver.startLive()
-                isStartingLive = false
+        .onChange(of: AppLanguage.shared.code) { receiver.requestUpdate() }
+        .task(id: scenePhase) {
+            while scenePhase == .active && !isDemo && !Task.isCancelled {
+                receiver.requestUpdate()
+                try? await Task.sleep(for: WatchReceiver.requestInterval)
             }
         }
-        .disabled(isStartingLive)
     }
 
     private func summaryList(_ snapshot: WatchSnapshot) -> some View {
@@ -66,9 +54,6 @@ struct HealthView: View {
         return List {
             if isDemo {
                 Section { Label(L("Sample data, not real measurements"), systemImage: "info.circle") }
-            }
-            if let message = receiver.errorMessage {
-                Section { Label(message, systemImage: "exclamationmark.triangle") }
             }
             Section {
                 row("Battery", snapshot.isCharging ? "battery.100percent.bolt" : "battery.75percent",
@@ -80,12 +65,10 @@ struct HealthView: View {
                 } label: {
                     Label(L("Received"), systemImage: "arrow.down.circle")
                 }
-                // Live mode ends if the watch goes out of reach, so do not claim it is still on.
-                liveButton(isLive: snapshot.isLive && (receiver.isReachable || isDemo))
             } header: {
                 Text(L("Your watch"))
             } footer: {
-                Text(L("Live mode stops after 10 minutes to protect the watch's battery. To update without it, open Pulsera on the watch."))
+                Text(L("New values arrive by themselves: every minute while Pulsera is open on the watch, and from time to time in the background. For the newest values, open it on the watch."))
             }
             Section(L("Activity today")) {
                 if let move = data.move, let exercise = data.exercise, let stand = data.stand {
@@ -294,7 +277,7 @@ private extension WatchSnapshot {
                 sleep: 26100, deepSleep: 3900, remSleep: 5700,
                 workouts: [.init(
                     id: UUID(), name: "Running", start: Date() - 90000, duration: 1920, calories: 301)]),
-            batteryLevel: 83, isLive: true)
+            batteryLevel: 83)
     }
 }
 #endif

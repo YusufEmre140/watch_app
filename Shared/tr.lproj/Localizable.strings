@@ -78,13 +78,9 @@
 "Waiting for Your Watch" = "Saatiniz Bekleniyor";
 "Open Pulsera on your watch and allow access to your health data." = "Saatinizde Pulsera'yı açın ve sağlık verilerinize erişime izin verin.";
 "Install Pulsera on your watch first." = "Önce saatinize Pulsera'yı kurun.";
-"The watch app could not be opened. %@" = "Saat uygulaması açılamadı. %@";
-"Stop Live Heart Rate" = "Canlı Nabzı Durdur";
-"Start Live Heart Rate" = "Canlı Nabzı Başlat";
 "Sample data, not real measurements" = "Örnek veri, gerçek ölçüm değil";
 "Received" = "Alındı";
 "Your watch" = "Saatiniz";
-"Live mode stops after 10 minutes to protect the watch's battery. To update without it, open Pulsera on the watch." = "Canlı mod, saatin pilini korumak için 10 dakika sonra durur. Canlı mod olmadan güncellemek için saatte Pulsera'yı açın.";
 "Activity today" = "Bugünkü etkinlik";
 "Move" = "Hareket";
 "Exercise" = "Egzersiz";
@@ -154,10 +150,9 @@
 "Play" = "Çal";
 "Pause" = "Duraklat";
 "No heart rate" = "Nabız yok";
-"Stop Live" = "Canlıyı Durdur";
-"Start Live" = "Canlı Başlat";
 "Send to iPhone" = "iPhone'a Gönder";
 "Sent at %@" = "Gönderildi: %@";
 "Position" = "Konum";
 "Back 10 seconds" = "10 saniye geri";
 "Forward 10 seconds" = "10 saniye ileri";
+"New values arrive by themselves: every minute while Pulsera is open on the watch, and from time to time in the background. For the newest values, open it on the watch." = "Yeni değerler kendiliğinden gelir: saatte Pulsera açıkken dakikada bir, kapalıyken arka planda ara ara. En yeni değerler için saatte açın.";

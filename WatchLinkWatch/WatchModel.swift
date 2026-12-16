@@ -1,4 +1,3 @@
-import HealthKit
 import Observation
 import WatchConnectivity
 import WatchKit
@@ -11,125 +10,74 @@ final class WatchModel: NSObject {
     private(set) var lastSent: Date?
     private(set) var errorMessage: String?
 
-    /// Live mode keeps the heart sensor on, so it ends by itself to protect the battery.
-    private static let liveDuration: Duration = .seconds(600)
+    /// While the app is on screen. Most measurements are not recorded more often than this.
+    static let foregroundInterval: Duration = .seconds(60)
+    /// Asked for while the app is closed. watchOS decides when it really runs.
+    private static let backgroundInterval: TimeInterval = 15 * 60
 
     @ObservationIgnored private let health = HealthStore()
-    @ObservationIgnored private var session: HKWorkoutSession?
-    @ObservationIgnored private var builder: HKLiveWorkoutBuilder?
-    @ObservationIgnored private var liveTask: Task<Void, Never>?
     @ObservationIgnored private var isAuthorized = false
+    @ObservationIgnored private var refreshTask: Task<Void, Never>?
 
     func start() {
         WKInterfaceDevice.current().isBatteryMonitoringEnabled = true
         WCSession.default.delegate = self
         WCSession.default.activate()
+        scheduleBackgroundRefresh()
     }
 
-    /// Measures everything again and sends it.
+    func scheduleBackgroundRefresh() {
+        WKApplication.shared().scheduleBackgroundRefresh(
+            withPreferredDate: Date() + Self.backgroundInterval, userInfo: nil) { _ in }
+    }
+
+    /// Measures everything again and sends it. Calls made meanwhile wait for the same result.
     func refresh() async {
-        guard await authorize() else { return }
+        if let refreshTask { return await refreshTask.value }
+        let task = Task { await measureAndSend() }
+        refreshTask = task
+        await task.value
+        refreshTask = nil
+    }
+
+    /// Sends nothing if Health cannot be read, e.g. while the watch is locked, so that the
+    /// iPhone never shows old values as new.
+    private func measureAndSend() async {
         do {
-            var summary = try await health.load()
-            // A live measurement can be newer than the last one Health has stored.
-            if let live = snapshot.summary.heartRate,
-               live.date > summary.heartRate?.date ?? .distantPast {
-                summary.heartRate = live
+            if !isAuthorized {
+                try await health.requestAccess()
+                isAuthorized = true
             }
-            snapshot.summary = summary
+            snapshot.summary = try await health.load()
             errorMessage = nil
         } catch {
             errorMessage = error.localizedDescription
+            return
         }
-        send(keep: true)
+        send()
     }
 
-    func startLive() async {
-        guard session == nil, await authorize(), session == nil else { return }
-        let configuration = HKWorkoutConfiguration()
-        // Measured like any quiet activity; "other" would add exercise minutes.
-        configuration.activityType = .mindAndBody
-        do {
-            let session = try HKWorkoutSession(
-                healthStore: health.store, configuration: configuration)
-            let builder = session.associatedWorkoutBuilder()
-            let source = HKLiveWorkoutDataSource(
-                healthStore: health.store, workoutConfiguration: configuration)
-            source.enableCollection(for: HKQuantityType(.heartRate), predicate: nil)
-            builder.dataSource = source
-            session.delegate = self
-            builder.delegate = self
-            self.session = session
-            self.builder = builder
-            session.startActivity(with: Date())
-            try await builder.beginCollection(at: Date())
-            snapshot.isLive = true
-            errorMessage = nil
-            await refresh()
-            liveTask = Task { [weak self] in
-                try? await Task.sleep(for: Self.liveDuration)
-                if !Task.isCancelled { self?.stopLive() }
-            }
-        } catch {
-            stopLive()
-            errorMessage = error.localizedDescription
-        }
-    }
-
-    /// Ends live mode without saving a workout.
-    func stopLive() {
-        liveTask?.cancel()
-        liveTask = nil
-        session?.end()
-        builder?.discardWorkout()
-        session = nil
-        builder = nil
-        snapshot.isLive = false
-        send(keep: true)
-    }
-
-    private func authorize() async -> Bool {
-        if isAuthorized { return true }
-        do {
-            try await health.requestAccess()
-            isAuthorized = true
-        } catch {
-            errorMessage = error.localizedDescription
-        }
-        return isAuthorized
-    }
-
-    private func updateHeartRate(_ value: Double, at date: Date) {
-        snapshot.summary.heartRate = .init(value: value, date: date)
-        send(keep: false)
-    }
-
-    /// - Parameter keep: also leave the snapshot for the iPhone to find when it is next opened.
-    private func send(keep: Bool) {
+    private func send() {
         let device = WKInterfaceDevice.current()
         snapshot.batteryLevel = device.batteryLevel < 0 ? nil : Int((device.batteryLevel * 100).rounded())
         snapshot.isCharging = device.batteryState == .charging
         snapshot.date = Date()
         let connection = WCSession.default
-        var outgoing = snapshot
-        if !keep && connection.isReachable {
-            outgoing.summary.ecg = nil
-            outgoing.omitsECG = true
-        }
         guard connection.activationState == .activated,
-              let data = try? JSONEncoder().encode(outgoing) else { return }
-        if connection.isReachable {
-            connection.sendMessageData(data, replyHandler: nil)
+              let data = try? JSONEncoder().encode(snapshot) else { return }
+        // The message arrives at once; the context waits until the iPhone app is next opened.
+        if connection.isReachable { connection.sendMessageData(data, replyHandler: nil) }
+        do {
+            try connection.updateApplicationContext([WatchSnapshot.contextKey: data])
             lastSent = Date()
+        } catch {
+            errorMessage = error.localizedDescription
         }
-        if keep || !connection.isReachable {
-            do {
-                try connection.updateApplicationContext([WatchSnapshot.contextKey: data])
-                lastSent = Date()
-            } catch {
-                errorMessage = error.localizedDescription
-            }
-        }
+    }
+
+    private func receive(language: String?) async {
+        if let language { AppLanguage.shared.code = language }
+        await refresh()
     }
 }
 
@@ -138,63 +86,14 @@ extension WatchModel: WCSessionDelegate {
         _ session: WCSession, activationDidCompleteWith state: WCSessionActivationState, error: Error?
     ) {
         let language = session.receivedApplicationContext[AppLanguage.key] as? String
-        Task { @MainActor in
-            if let language { AppLanguage.shared.code = language }
-            await self.refresh()
-        }
+        Task { await self.receive(language: language) }
     }
 
+    /// The iPhone app was opened, or its language changed.
     nonisolated func session(
         _ session: WCSession, didReceiveApplicationContext applicationContext: [String: Any]
     ) {
-        guard let language = applicationContext[AppLanguage.key] as? String else { return }
-        Task { @MainActor in AppLanguage.shared.code = language }
+        let language = applicationContext[AppLanguage.key] as? String
+        Task { await self.receive(language: language) }
     }
-
-    nonisolated func session(_ session: WCSession, didReceiveMessage message: [String: Any]) {
-        guard let command = (message[WatchCommand.key] as? String).flatMap(WatchCommand.init) else { return }
-        Task { @MainActor in
-            switch command {
-            case .refresh: await self.refresh()
-            case .stopLive: self.stopLive()
-            }
-        }
-    }
-}
-
-extension WatchModel: HKWorkoutSessionDelegate, HKLiveWorkoutBuilderDelegate {
-    nonisolated func workoutSession(
-        _ workoutSession: HKWorkoutSession, didChangeTo toState: HKWorkoutSessionState,
-        from fromState: HKWorkoutSessionState, date: Date
-    ) {
-        guard toState == .ended else { return }
-        // Also covers the system ending it, for example when another workout starts.
-        Task { @MainActor in
-            if self.session === workoutSession { self.stopLive() }
-        }
-    }
-
-    nonisolated func workoutSession(_ workoutSession: HKWorkoutSession, didFailWithError error: Error) {
-        Task { @MainActor in
-            guard self.session === workoutSession else { return }
-            self.stopLive()
-            self.errorMessage = error.localizedDescription
-        }
-    }
-
-    nonisolated func workoutBuilder(
-        _ workoutBuilder: HKLiveWorkoutBuilder, didCollectDataOf collectedTypes: Set<HKSampleType>
-    ) {
-        let type = HKQuantityType(.heartRate)
-        guard collectedTypes.contains(type),
-              let statistics = workoutBuilder.statistics(for: type),
-              let rate = statistics.mostRecentQuantity()?.doubleValue(for: HealthStore.bpm)
-        else { return }
-        let date = statistics.mostRecentQuantityDateInterval()?.end ?? Date()
-        Task { @MainActor in
-            if self.session != nil { self.updateHeartRate(rate, at: date) }
-        }
-    }
-
-    nonisolated func workoutBuilderDidCollectEvent(_ workoutBuilder: HKLiveWorkoutBuilder) {}
 }

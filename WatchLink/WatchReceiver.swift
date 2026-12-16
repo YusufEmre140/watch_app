@@ -1,19 +1,20 @@
 #if os(iOS)
-import HealthKit
 import Observation
+import os
 import WatchConnectivity
 
-/// Receives measurements from the WatchLink app on the watch paired with this iPhone.
+/// Receives measurements from the Pulsera app on the watch paired with this iPhone.
 /// It never reads the iPhone's own health records.
 @MainActor
 @Observable
 final class WatchReceiver: NSObject {
     private(set) var snapshot: WatchSnapshot?
     private(set) var isWatchAppInstalled = true
-    private(set) var isReachable = false
-    private(set) var errorMessage: String?
 
-    @ObservationIgnored private let store = HKHealthStore()
+    /// How often new values are requested while the app is on screen.
+    static let requestInterval: Duration = .seconds(60)
+
+    @ObservationIgnored private let logger = Logger(subsystem: "WatchLink", category: "Health")
 
     func start() {
         guard WCSession.isSupported(), WCSession.default.delegate == nil else { return }
@@ -21,51 +22,26 @@ final class WatchReceiver: NSObject {
         WCSession.default.activate()
     }
 
-    /// Asks the watch to measure again. It can only answer while its app is running.
+    /// Asks the watch to measure again and tells it the language. A changed context makes
+    /// watchOS wake the watch app in the background if it is not running.
     func requestUpdate() {
-        send(.refresh)
-    }
-
-    /// Opens the watch app and turns on its heart sensor.
-    func startLive() async {
-        let configuration = HKWorkoutConfiguration()
-        configuration.activityType = .mindAndBody
-        do {
-            // The system requires this permission to open the watch app. No workout is saved.
-            try await store.requestAuthorization(toShare: [.workoutType()], read: [])
-            try await store.startWatchApp(toHandle: configuration)
-            errorMessage = nil
-        } catch {
-            errorMessage = L("The watch app could not be opened. %@", error.localizedDescription)
-        }
-    }
-
-    func stopLive() {
-        send(.stopLive)
-    }
-
-    /// Makes the watch app use the language chosen on the iPhone.
-    func sendLanguage() {
         guard WCSession.default.activationState == .activated else { return }
-        try? WCSession.default.updateApplicationContext([AppLanguage.key: AppLanguage.shared.code])
-    }
-
-    private func send(_ command: WatchCommand) {
-        guard WCSession.default.isReachable else { return }
-        WCSession.default.sendMessage([WatchCommand.key: command.rawValue], replyHandler: nil)
+        try? WCSession.default.updateApplicationContext([
+            AppLanguage.key: AppLanguage.shared.code,
+            "requested": Date().timeIntervalSince1970,
+        ])
+        logger.notice("Asked the watch for new values")
     }
 
     private func receive(_ data: Data) {
-        guard var new = try? JSONDecoder().decode(WatchSnapshot.self, from: data),
+        guard let new = try? JSONDecoder().decode(WatchSnapshot.self, from: data),
               new.date > snapshot?.date ?? .distantPast else { return }
-        if new.omitsECG { new.summary.ecg = snapshot?.summary.ecg }
         snapshot = new
-        errorMessage = nil
+        logger.notice("Received values measured \(Int(-new.date.timeIntervalSinceNow), privacy: .public) s ago")
     }
 
     private func updateStatus() {
         isWatchAppInstalled = WCSession.default.isWatchAppInstalled
-        isReachable = WCSession.default.isReachable
     }
 
     #if DEBUG
@@ -81,7 +57,6 @@ extension WatchReceiver: WCSessionDelegate {
         Task { @MainActor in
             self.updateStatus()
             if let data { self.receive(data) }
-            self.sendLanguage()
             self.requestUpdate()
         }
     }
@@ -93,10 +68,6 @@ extension WatchReceiver: WCSessionDelegate {
     }
 
     nonisolated func sessionWatchStateDidChange(_ session: WCSession) {
-        Task { @MainActor in self.updateStatus() }
-    }
-
-    nonisolated func sessionReachabilityDidChange(_ session: WCSession) {
         Task { @MainActor in self.updateStatus() }
     }
 

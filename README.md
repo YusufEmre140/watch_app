@@ -22,7 +22,8 @@ its folders keep the working name WatchLink.
 - Battery, activity rings, steps, distance, heart rate, sleep, blood oxygen, workouts and more
 - Sound level around you through the day, in decibels
 - The last recording made with the watch's ECG app, drawn on ECG paper
-- Live heart rate, which stops after 10 minutes to protect the watch's battery
+- New values arrive by themselves: every minute while the iPhone or the watch app is open, and
+  in the background when watchOS allows it
 - Measurements are read on the watch. The iPhone's own health records are never read,
   and nothing leaves your devices
 

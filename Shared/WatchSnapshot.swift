@@ -58,16 +58,7 @@ struct WatchSnapshot: Codable {
     var summary = HealthSummary()
     var batteryLevel: Int?
     var isCharging = false
-    var isLive = false
-    /// Live updates leave out the ECG recording, which is large and does not change.
-    var omitsECG = false
     var date = Date()
 
     static let contextKey = "snapshot"
-}
-
-/// What the iPhone app can ask of the watch app.
-enum WatchCommand: String {
-    case refresh, stopLive
-    static let key = "command"
 }

@@ -251,7 +251,6 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				"CODE_SIGN_ENTITLEMENTS[sdk=iphone*]" = WatchLink.entitlements;
 				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "-";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
@@ -259,8 +258,6 @@
 				INFOPLIST_KEY_CFBundleDisplayName = Pulsera;
 				INFOPLIST_KEY_NSAppleMusicUsageDescription = "Pulsera shows and controls the song playing in Apple Music.";
 				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "Pulsera uses Bluetooth to find your smartwatch and read its information.";
-				INFOPLIST_KEY_NSHealthShareUsageDescription = "Pulsera does not read the health records on this iPhone.";
-				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Needed to open Pulsera on your watch for live heart rate. No workout is saved.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
@@ -279,7 +276,6 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				"CODE_SIGN_ENTITLEMENTS[sdk=iphone*]" = WatchLink.entitlements;
 				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "-";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
@@ -287,8 +283,6 @@
 				INFOPLIST_KEY_CFBundleDisplayName = Pulsera;
 				INFOPLIST_KEY_NSAppleMusicUsageDescription = "Pulsera shows and controls the song playing in Apple Music.";
 				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "Pulsera uses Bluetooth to find your smartwatch and read its information.";
-				INFOPLIST_KEY_NSHealthShareUsageDescription = "Pulsera does not read the health records on this iPhone.";
-				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Needed to open Pulsera on your watch for live heart rate. No workout is saved.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
@@ -311,10 +305,8 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = "WatchLinkWatch-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = Pulsera;
 				INFOPLIST_KEY_NSHealthShareUsageDescription = "Pulsera sends the measurements of this watch to your iPhone.";
-				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Needed for live heart rate. No workout is saved.";
 				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = "$(WATCHLINK_ID)";
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(WATCHLINK_ID).watchkitapp";
@@ -335,10 +327,8 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = "WatchLinkWatch-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = Pulsera;
 				INFOPLIST_KEY_NSHealthShareUsageDescription = "Pulsera sends the measurements of this watch to your iPhone.";
-				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Needed for live heart rate. No workout is saved.";
 				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = "$(WATCHLINK_ID)";
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(WATCHLINK_ID).watchkitapp";
