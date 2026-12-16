@@ -64,7 +64,12 @@ extension WatchSnapshot {
                                  (4, 49, 66, 56), (5, 51, 60, 55), (6, 53, 69, 60), (7, 57, 74, 65)].map {
                     .init(hour: today + Double($0.0) * 3600, low: $0.1, high: $0.2, average: $0.3)
                 },
-                deepSleep: 3900, remSleep: 5700,
+                deepSleep: 3900, remSleep: 5700, awake: 1500,
+                history: [(8120, 7.1, 59), (5230, 6.4, 61), (nil, nil, nil), (10450, 7.8, 58),
+                          (6890, 5.9, 62), (9310, 8.2, 57), (7384, 7.25, 57)].enumerated().map { index, day in
+                    .init(date: Calendar.current.date(byAdding: .day, value: index - 6, to: today)!,
+                          steps: day.0, sleep: day.1.map { $0 * 3600 }, restingHeartRate: day.2)
+                },
                 workouts: [.init(
                     id: UUID(), name: "Running", start: Date() - 90000, duration: 1920, calories: 301)]),
             batteryLevel: 83)

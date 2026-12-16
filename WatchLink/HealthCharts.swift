@@ -4,7 +4,7 @@ import SwiftUI
 import WatchCore
 
 /// The values of the hour being touched, shown over the chart.
-private struct SelectionLabel: View {
+struct SelectionLabel: View {
     let text: String?
 
     var body: some View {

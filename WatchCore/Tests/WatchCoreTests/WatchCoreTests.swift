@@ -132,4 +132,20 @@ final class WatchCoreTests: XCTestCase {
         XCTAssertEqual(HealthMath.withoutGaps(hours).map(\.count), [2, 1])
         XCTAssertEqual(HealthMath.withoutGaps([]).count, 0)
     }
+
+    func testDailyTotalsAndNights() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "UTC"))
+        let day = Date(timeIntervalSince1970: 0)
+        let next = day + 86400
+        XCTAssertEqual(
+            HealthMath.dailyTotals([(day + 60, 10), (day + 86399, 5), (next, 7)], calendar: calendar),
+            [day: 15, next: 7])
+        // 23:00 to 01:00, then 02:00 to 03:00: one night that belongs to the next day.
+        let night = [
+            DateInterval(start: day + 23 * 3600, duration: 7200),
+            DateInterval(start: next + 2 * 3600, duration: 3600),
+        ]
+        XCTAssertEqual(HealthMath.sleepPerNight(night, calendar: calendar), [next: 10800])
+    }
 }

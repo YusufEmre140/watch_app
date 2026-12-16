@@ -124,6 +124,7 @@ struct SleepCard: View {
             Stage(title: "Deep", time: deep, color: .indigo),
             Stage(title: "Core", time: max(total - deep - rem, 0), color: .indigo.opacity(0.68)),
             Stage(title: "REM", time: rem, color: .indigo.opacity(0.42)),
+            Stage(title: "Awake", time: data.awake ?? 0, color: .orange),
         ].filter { $0.time > 0 }
     }
 
@@ -132,17 +133,18 @@ struct SleepCard: View {
             Measurement(value: Format.duration(total), isLarge: true)
             if !stages.isEmpty {
                 GeometryReader { space in
+                    let all = stages.map(\.time).reduce(0, +)
                     let width = space.size.width - CGFloat(stages.count - 1) * 2
                     HStack(spacing: 2) {
                         ForEach(stages, id: \.title) { stage in
-                            stage.color.frame(width: max(width * stage.time / total, 2))
+                            stage.color.frame(width: max(width * stage.time / all, 2))
                         }
                     }
                 }
                 .frame(height: 14)
                 .clipShape(.capsule)
                 .accessibilityHidden(true)
-                StatGrid {
+                StatGrid(columns: stages.count == 4 ? 2 : nil) {
                     ForEach(stages, id: \.title) { stage in
                         Stat(title: stage.title, value: Format.duration(stage.time), color: stage.color)
                     }

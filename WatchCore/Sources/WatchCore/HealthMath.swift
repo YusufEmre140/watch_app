@@ -57,6 +57,22 @@ public enum HealthMath {
         }
     }
 
+    /// The sum of the values of each day.
+    public static func dailyTotals(
+        _ samples: [(date: Date, value: Double)], calendar: Calendar = .current
+    ) -> [Date: Double] {
+        Dictionary(grouping: samples) { calendar.startOfDay(for: $0.date) }
+            .mapValues { $0.reduce(0) { $0 + $1.value } }
+    }
+
+    /// Time asleep per night, under the day the night ends on. A night runs from 6 pm to 6 pm.
+    public static func sleepPerNight(
+        _ intervals: [DateInterval], calendar: Calendar = .current
+    ) -> [Date: TimeInterval] {
+        Dictionary(grouping: intervals) { calendar.startOfDay(for: $0.start + 6 * 3600) }
+            .mapValues(coveredTime)
+    }
+
     /// Total time covered by the intervals, counting overlapping time once.
     public static func coveredTime(_ intervals: [DateInterval]) -> TimeInterval {
         var total: TimeInterval = 0

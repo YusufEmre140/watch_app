@@ -75,12 +75,15 @@ struct Stat: View {
 
 /// Puts values side by side, with fewer columns when the text is large.
 struct StatGrid<Content: View>: View {
+    /// Nil fits as many as there is room for.
+    var columns: Int?
     @ViewBuilder let content: Content
     @ScaledMetric private var minimum: CGFloat = 92
 
     var body: some View {
         LazyVGrid(
-            columns: [GridItem(.adaptive(minimum: minimum), spacing: 12)],
+            columns: columns.map { Array(repeating: GridItem(.flexible(), spacing: 12), count: $0) }
+                ?? [GridItem(.adaptive(minimum: minimum), spacing: 12)],
             alignment: .leading, spacing: 14
         ) { content }
     }

@@ -1,76 +1,127 @@
+<img src="WatchLink/Assets.xcassets/AppIcon.appiconset/mac-256.png" width="110" alt="Pulsera app icon">
+
 # Pulsera
 
-<img src="WatchLink/Assets.xcassets/AppIcon.appiconset/mac-256.png" width="128" alt="Pulsera app icon">
+An iPhone app that connects to a smartwatch over Bluetooth, retrieves its information and shows it
+on screen. It includes a companion app for Apple Watch, which reads health measurements on the watch
+and sends them to the iPhone.
 
-An iPhone app that connects to a smartwatch over Bluetooth and shows its information, with a
-companion app for Apple Watch that sends health measurements straight from the watch.
-Written in Swift with SwiftUI and Apple's own frameworks, with no third-party packages.
+<img src="docs/screenshots/health.png" width="250" alt="Health screen: activity rings and heart rate"> <img src="docs/screenshots/history.png" width="250" alt="Health screen: heart rate while asleep and steps of the last seven days">
 
-*Pulsera* is Spanish for bracelet, and starts with the pulse it shows. The Xcode project and
-its folders keep the working name WatchLink.
+*The app is in Turkish and English. The screenshots show sample data.*
 
-<img src="docs/screenshots/health.png" width="260" alt="Health tab in Turkish: activity rings and heart rate"> <img src="docs/screenshots/sleep.png" width="260" alt="Health tab in Turkish: sleep and heart rate while asleep">
+## How it works
 
-*Sample data, not real measurements.*
+```mermaid
+flowchart LR
+    subgraph Watch["Smartwatch"]
+        GATT["GATT services"]
+        Store["Sensors and HealthKit"] --> WatchApp["Pulsera for Apple Watch"]
+    end
+    subgraph Phone["iPhone"]
+        App["Pulsera"]
+    end
+    GATT -- "Bluetooth Low Energy" --> App
+    WatchApp -- "WatchConnectivity" --> App
+```
 
-## Features
+There are two connections, because an Apple Watch does not offer its health data over standard
+Bluetooth services:
 
-**Watch tab** (iPhone and Mac)
+1. **Bluetooth Low Energy** works with any watch that offers standard services. The app scans,
+   connects and reads them directly.
+2. **WatchConnectivity** carries the health data of an Apple Watch from the watch app to the
+   iPhone app.
 
-- Finds nearby watches, connects over Bluetooth Low Energy and reads what they share
-- Belongs to one watch: the first one connected, until you choose a different one
-- Retries a lost connection, returns to the watch on the next launch and logs every step
-- On the iPhone: settings for the watch app, such as how often it updates
+## Protocols
 
-**Health tab** (iPhone with an Apple Watch)
-
-- Battery, activity rings, steps, distance, heart rate, sleep, blood oxygen, workouts and more
-- Heart rate during the last sleep, as a chart of hourly averages with the lowest and highest values
-- Sound level around you through the day, in decibels
-- The last recording made with the watch's ECG app, drawn on ECG paper
-- New values arrive by themselves: every minute while the iPhone or the watch app is open, and
-  in the background when watchOS allows it
-- Values the watch has not measured are left out, and appear once it measures them
-- Measurements are read on the watch. The iPhone's own health records are never read,
-  and nothing leaves your devices
-
-**Music tab** (iPhone)
-
-- Shows and controls the song playing in Apple Music on the iPhone
-- Apple gives apps no access to songs from other music apps. The watch app has a second page,
-  Apple's own Now Playing view, which controls whatever is playing
-
-**Turkish and English**
-
-- The globe button switches the language inside the app, and the watch follows
-
-## Run it
-
-You need Xcode 16 or later, and iOS 17, watchOS 10 or macOS 14 or later.
-
-1. Open `WatchLink.xcodeproj`.
-2. In the project's build settings, change `WATCHLINK_ID` from `com.example.watchlink` to an
-   identifier of your own. Select your team for both targets under **Signing & Capabilities**.
-3. Turn on Developer Mode on the iPhone and the watch, and pair both with Xcode.
-4. Run the `WatchLink` scheme on the iPhone and the `WatchLinkWatch` scheme on the watch.
-5. Allow access to health data on the watch. The Health tab then fills in.
-
-To try only the Bluetooth part, run `WatchLink` on **My Mac**; no changes are needed.
-The Simulator has no Bluetooth. To see the Health tab there with sample data, launch the app
-with the arguments `-demo YES`.
-
-With a free Apple account, an installed app works for 7 days and then has to be installed again.
-
-## Project layout
-
-| Path | Contents |
+| Protocol | Used for |
 | --- | --- |
-| `docs/PLAN.md` | How the connections are established and supported |
-| `docs/TESTING.md` | Test results |
-| `WatchCore/` | Bluetooth connection, data decoding, calculations and unit tests |
+| **Bluetooth Low Energy (BLE)** | The wireless link. The app is the *central*, the watch is the *peripheral*. |
+| **GAP** (Generic Access Profile) | Finding the watch by its advertisements and connecting to it |
+| **GATT** (Generic Attribute Profile) | Reading values from the watch and subscribing to changes |
+| **WatchConnectivity** | Apple's channel between a paired iPhone and Apple Watch, over Bluetooth or Wi-Fi. Messages are encoded as JSON. |
+
+GATT services the app reads, if the watch offers them:
+
+| Service | UUID | Information |
+| --- | --- | --- |
+| Device Information | `180A` | Manufacturer, model, serial number, firmware, hardware and software version |
+| Battery | `180F` | Battery level |
+| Heart Rate | `180D` | Live heart rate |
+| Current Time | `1805` | Time on the watch |
+
+## Technologies
+
+| Technology | Used for |
+| --- | --- |
+| Swift, SwiftUI | All apps and their screens |
+| CoreBluetooth | BLE scanning, connection and GATT |
+| WatchConnectivity | Data transfer between the watch app and the iPhone app |
+| HealthKit | Reading the measurements on the watch |
+| Swift Charts | Heart rate, sleep and history charts |
+| MediaPlayer | Showing and controlling the song in Apple Music |
+| XCTest | Unit tests |
+
+No third-party libraries are used.
+
+## Connection
+
+**Establishing it:** check Bluetooth and permission → scan → connect (15-second limit) → discover
+services → read values and subscribe to changes.
+
+**Supporting it:**
+
+- A lost connection is retried up to 3 times, after 1, 2 and 4 seconds.
+- The app returns to the last watch when it is opened again.
+- It belongs to one watch and ignores all others until the user chooses a different one.
+- Health values are updated every minute while the app is open. In the background, watchOS decides
+  when an update runs.
+
+## Information retrieved
+
+- **Watch:** manufacturer, model, battery level and charging
+- **Activity:** rings, steps, distance and floors
+- **Heart:** heart rate through the day, resting heart rate and variability
+- **Sleep:** duration, stages, time awake and heart rate while asleep
+- **Body:** blood oxygen and breathing rate
+- **History:** steps, sleep and resting heart rate of the last 7 days
+- **If the watch has recorded them:** ECG, sound level, daylight, workouts and more
+
+## Test results
+
+Tested with an iPhone 16 Pro Max, an Apple Watch Series 10 and a Mac.
+
+| Test | Result |
+| --- | --- |
+| 19 unit tests (decoding, calculations, retry rule) | Passed |
+| Finding the watch | Passed, in 2 to 3 seconds |
+| Connecting and reading manufacturer and model | Passed, in 4 to 5 seconds |
+| Disconnecting, and reconnecting when the app is reopened | Passed |
+| Receiving health data from the watch | Passed, about half a second after a request |
+
+This Apple Watch offers only Device Information over standard Bluetooth, so reading the battery,
+heart rate and time services was tested with sample bytes. All results and what was not tested are in
+[docs/TESTING.md](docs/TESTING.md).
+
+## Running the app
+
+Requires Xcode 16 or later, and iOS 17, watchOS 10 or macOS 14 or later.
+
+- **Bluetooth connection only:** open `WatchLink.xcodeproj`, choose **My Mac** and press **Run**.
+- **iPhone and Apple Watch:** set `WATCHLINK_ID` in the build settings to an identifier of your own,
+  select your team for both targets, then run `WatchLink` on the iPhone and `WatchLinkWatch` on the
+  watch. Both need Developer Mode.
+- **Unit tests:** `cd WatchCore && swift test`
+
+## Project structure
+
+| Folder | Contents |
+| --- | --- |
+| `WatchCore/` | Bluetooth connection, decoding, calculations and unit tests |
 | `WatchLink/` | iPhone and Mac app |
 | `WatchLinkWatch/` | Apple Watch app |
-| `docs/icon/` | The script that draws the app icon |
-| `Shared/` | The data the watch sends to the iPhone, the language setting and translations |
+| `Shared/` | Code used by both apps, and translations |
+| `docs/` | [Connection plan](docs/PLAN.md) and [test results](docs/TESTING.md) |
 
-Run the unit tests with `cd WatchCore && swift test`.
+WatchLink is the working name of the project.

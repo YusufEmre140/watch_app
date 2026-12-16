@@ -63,6 +63,12 @@ final class WatchReceiver: NSObject {
         }
         snapshot = new
         logger.notice("Received values measured \(Int(-new.date.timeIntervalSinceNow), privacy: .public) s ago")
+        let days = new.summary.history
+        logger.notice("""
+            Days with steps: \(days.filter { $0.steps != nil }.count, privacy: .public), \
+            sleep: \(days.filter { $0.sleep != nil }.count, privacy: .public), \
+            resting heart rate: \(days.filter { $0.restingHeartRate != nil }.count, privacy: .public)
+            """)
     }
 
     private func updateStatus() {

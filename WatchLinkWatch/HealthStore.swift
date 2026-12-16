@@ -77,6 +77,7 @@ final class HealthStore {
         result.flights = try await total(.flightsClimbed, .count(), since: today)
 
         try await addSleep(to: &result, today: today, calendar: calendar)
+        result.history = try await history(until: today, calendar: calendar)
 
         let recent = DateInterval(start: today - 30 * 86400, end: Date())
         result.workouts = try await samples(.workoutType(), in: recent)
@@ -111,6 +112,9 @@ final class HealthStore {
             result.deepSleep = deep.isEmpty ? nil : HealthMath.coveredTime(deep)
             let rem = intervals(in: [.asleepREM], of: sleep)
             result.remSleep = rem.isEmpty ? nil : HealthMath.coveredTime(rem)
+            let awake = intervals(in: [.awake], of: sleep)
+                .compactMap { $0.intersection(with: DateInterval(start: start, end: end)) }
+            result.awake = awake.isEmpty ? nil : HealthMath.coveredTime(awake)
 
             let heartRates = try await samples(
                 HKQuantityType(.heartRate), in: DateInterval(start: start, end: end))
@@ -119,6 +123,28 @@ final class HealthStore {
             result.sleepHeartRate = HealthMath.hourlyRanges(
                 heartRates.map { ($0.startDate, $0.quantity.doubleValue(for: Self.bpm)) })
             return
+        }
+    }
+
+    /// The last seven days, today included.
+    private func history(until today: Date, calendar: Calendar) async throws -> [HealthSummary.Day] {
+        let dates = (0..<7).reversed().compactMap { calendar.date(byAdding: .day, value: -$0, to: today) }
+        guard let first = dates.first else { return [] }
+        let steps = HealthMath.dailyTotals(
+            try await quantities(.stepCount, since: first).filter { $0.startDate >= first }
+                .map { ($0.startDate, $0.quantity.doubleValue(for: .count())) }, calendar: calendar)
+        let sleep = try await samples(
+            HKCategoryType(.sleepAnalysis), in: DateInterval(start: first - 6 * 3600, end: Date()))
+            .compactMap { $0 as? HKCategorySample }
+        let nights = HealthMath.sleepPerNight(
+            intervals(in: HKCategoryValueSleepAnalysis.allAsleepValues, of: sleep), calendar: calendar)
+        // Newest first, so the first one of a day is its final value.
+        let resting = Dictionary(
+            try await quantities(.restingHeartRate, since: first)
+                .map { (calendar.startOfDay(for: $0.startDate), $0.quantity.doubleValue(for: Self.bpm)) },
+            uniquingKeysWith: { newest, _ in newest })
+        return dates.map {
+            .init(date: $0, steps: steps[$0], sleep: nights[$0], restingHeartRate: resting[$0])
         }
     }
 

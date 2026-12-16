@@ -38,6 +38,9 @@ struct HealthView: View {
                 ActivityCard(data: data)
                 if HeartCard.hasContent(data) { HeartCard(data: data) }
                 if let sleep = data.sleep, sleep > 0 { SleepCard(data: data, total: sleep) }
+                if data.history.contains(where: { $0.steps != nil || $0.sleep != nil || $0.restingHeartRate != nil }) {
+                    HistoryCard(days: data.history)
+                }
                 if BodyCard.hasContent(data) { BodyCard(data: data) }
                 if let noise = data.noise { SoundCard(noise: noise, today: data.noiseToday) }
                 if let ecg = data.ecg { ECGCard(ecg: ecg) }
