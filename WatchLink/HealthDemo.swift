@@ -17,6 +17,11 @@ extension WatchSnapshot {
             demo.summary.cardioFitness = nil
             demo.summary.walkingHeartRate = nil
         }
+        // `-charging YES` shows the watch on its charger.
+        if UserDefaults.standard.bool(forKey: "charging") {
+            demo.isCharging = true
+            demo.batteryLevel = 45
+        }
         return demo
     }
 

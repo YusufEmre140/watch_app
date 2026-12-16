@@ -35,8 +35,8 @@ final class WatchModel: NSObject {
         refreshTask = nil
     }
 
-    /// Sends nothing if Health cannot be read, e.g. while the watch is locked, so that the
-    /// iPhone never shows old values as new.
+    /// Health cannot be read while the watch is locked, as it is on the charger. The battery is
+    /// still sent then, and `measured` keeps telling how old the other values are.
     private func measureAndSend() async {
         do {
             if !isAuthorized {
@@ -44,10 +44,10 @@ final class WatchModel: NSObject {
                 isAuthorized = true
             }
             snapshot.summary = try await health.load()
+            snapshot.measured = Date()
             errorMessage = nil
         } catch {
             errorMessage = error.localizedDescription
-            return
         }
         send()
     }
@@ -55,13 +55,15 @@ final class WatchModel: NSObject {
     private func send() {
         let device = WKInterfaceDevice.current()
         snapshot.batteryLevel = device.batteryLevel < 0 ? nil : Int((device.batteryLevel * 100).rounded())
-        snapshot.isCharging = device.batteryState == .charging
+        snapshot.isCharging = device.batteryState == .charging || device.batteryState == .full
         snapshot.date = Date()
         let connection = WCSession.default
         guard connection.activationState == .activated,
               let data = try? JSONEncoder().encode(snapshot) else { return }
         // The message arrives at once; the context waits until the iPhone app is next opened.
         if connection.isReachable { connection.sendMessageData(data, replyHandler: nil) }
+        // Without measurements, do not replace the last ones waiting for the iPhone.
+        guard snapshot.measured != nil else { return }
         do {
             try connection.updateApplicationContext([WatchSnapshot.contextKey: data])
             lastSent = Date()

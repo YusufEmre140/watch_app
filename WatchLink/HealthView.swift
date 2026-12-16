@@ -65,17 +65,26 @@ struct HealthView: View {
     private func status(_ snapshot: WatchSnapshot) -> some View {
         HStack(spacing: 6) {
             if let level = snapshot.batteryLevel {
-                Label(L("%@%%", String(level)), systemImage: batteryIcon(level, snapshot.isCharging))
-                    .foregroundStyle(level <= 20 && !snapshot.isCharging ? AnyShapeStyle(.red) : AnyShapeStyle(.primary))
-                    .accessibilityLabel(L("Battery") + " " + L("%@%%", String(level)))
+                HStack(spacing: 4) {
+                    Image(systemName: batteryIcon(level))
+                        .foregroundStyle(snapshot.isCharging ? .green : level <= 20 ? .red : .primary)
+                    if snapshot.isCharging {
+                        Image(systemName: "bolt.fill").font(.caption).foregroundStyle(.green)
+                    }
+                    Text(L("%@%%", String(level))).foregroundStyle(Color.primary)
+                }
+                .accessibilityElement()
+                .accessibilityLabel(L("Battery"))
+                .accessibilityValue(L("%@%%", String(level)) + (snapshot.isCharging ? ", " + L("Charging") : ""))
             }
             Spacer()
             if isDemo {
                 Text(L("Sample data, not real measurements"))
             } else {
                 TimelineView(.periodic(from: .now, by: 20)) { _ in
-                    Text(snapshot.date.timeIntervalSinceNow > -60
-                        ? L("Updated just now") : L("Updated %@", Format.ago(snapshot.date)))
+                    let measured = snapshot.measured ?? snapshot.date
+                    Text(measured.timeIntervalSinceNow > -60
+                        ? L("Updated just now") : L("Updated %@", Format.ago(measured)))
                 }
             }
         }
@@ -85,9 +94,8 @@ struct HealthView: View {
         .padding(.horizontal, 4)
     }
 
-    private func batteryIcon(_ level: Int, _ isCharging: Bool) -> String {
-        if isCharging { return "battery.100percent.bolt" }
-        return switch level {
+    private func batteryIcon(_ level: Int) -> String {
+        switch level {
         case ..<13: "battery.0percent"
         case ..<38: "battery.25percent"
         case ..<63: "battery.50percent"

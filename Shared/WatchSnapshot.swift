@@ -61,7 +61,10 @@ struct WatchSnapshot: Codable {
     var summary = HealthSummary()
     var batteryLevel: Int?
     var isCharging = false
+    /// When this was sent.
     var date = Date()
+    /// When the summary was read. Nil if only the battery could be read.
+    var measured: Date?
 
     static let contextKey = "snapshot"
 }

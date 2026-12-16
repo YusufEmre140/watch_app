@@ -53,8 +53,14 @@ final class WatchReceiver: NSObject {
     }
 
     private func receive(_ data: Data) {
-        guard let new = try? JSONDecoder().decode(WatchSnapshot.self, from: data),
+        guard var new = try? JSONDecoder().decode(WatchSnapshot.self, from: data),
               new.date > snapshot?.date ?? .distantPast else { return }
+        if new.measured == nil {
+            // Only the battery is new.
+            guard let snapshot, snapshot.measured != nil else { return }
+            new.summary = snapshot.summary
+            new.measured = snapshot.measured
+        }
         snapshot = new
         logger.notice("Received values measured \(Int(-new.date.timeIntervalSinceNow), privacy: .public) s ago")
     }
