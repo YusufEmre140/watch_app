@@ -1,0 +1,53 @@
+# Plan: connecting an app to a smartwatch over Bluetooth
+
+## Goal
+
+An app that finds a nearby smartwatch, connects to it over Bluetooth Low Energy (BLE),
+reads information from it and shows that information on screen.
+
+## Technology
+
+| Choice | Reason |
+| --- | --- |
+| Bluetooth Low Energy | Smartwatches use it for data; it needs little power. |
+| CoreBluetooth | Apple's own BLE library, the same on macOS and iOS. |
+| SwiftUI | One interface for both Mac and iPhone. |
+| Standard GATT services | Not tied to one brand: any watch offering them can be read. |
+
+The app is the BLE **central** (it scans and connects). The watch is the **peripheral**
+(it advertises and offers data).
+
+## Establishing the connection
+
+1. **Check Bluetooth.** Wait until the radio is on and the user has given permission.
+   Otherwise explain what is wrong.
+2. **Scan.** List nearby devices that look like watches, with signal strength.
+   A switch shows every named device, for watches with an unusual name.
+3. **Connect.** Stop scanning and connect to the chosen watch. Give up after 15 seconds.
+4. **Discover.** Ask the watch for its services and their characteristics.
+5. **Read.** Read each supported characteristic, and subscribe to those that send updates.
+
+## Supporting the connection
+
+- **Unexpected disconnect:** retry up to 3 times, waiting 1, 2 and then 4 seconds.
+- **User disconnect:** do not retry.
+- **Bluetooth turned off:** clear the connection and show the reason.
+- **Signal strength:** read every 5 seconds while connected.
+- **Next launch:** reconnect to the last watch, unless the user disconnected from it.
+
+## Information retrieved
+
+| Service | Characteristic | Shown as |
+| --- | --- | --- |
+| Device Information `180A` | `2A29`, `2A24`, `2A25`, `2A26`, `2A27`, `2A28` | Manufacturer, model, serial number, firmware, hardware, software |
+| Battery `180F` | `2A19` | Battery level |
+| Heart Rate `180D` | `2A37` | Live heart rate |
+| Current Time `1805` | `2A2B` | Time on the watch |
+| (radio) | RSSI | Signal strength |
+
+A watch only offers some of these. The app shows what it receives and nothing else.
+
+## Testing
+
+- **Automated:** decoding of every value, watch detection and the retry rule.
+- **On a real watch:** scan, connect, read, refresh, disconnect, reconnect on launch.
