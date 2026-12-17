@@ -56,7 +56,8 @@ connection is needed:
    anything the iPhone recorded and copied to the watch.
 2. It sends them to the iPhone app with WatchConnectivity, which uses Bluetooth when the two
    are close. Only the watch paired with that iPhone can do this.
-3. If the iPhone app is closed, the latest values wait and are shown when it opens.
+3. If the iPhone app is closed, or the watch is out of range, the latest values wait and are
+   delivered when it opens or the watch is back. Coming back in range also starts a new request.
 4. Updates are automatic:
    - every minute while the watch app is on screen (or every 5 or 15, if chosen)
    - when the iPhone app is opened, and every minute while it stays open; the request wakes

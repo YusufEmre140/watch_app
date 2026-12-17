@@ -102,6 +102,12 @@ extension WatchModel: WCSessionDelegate {
         Task { await self.receive(language: language, settings: settings) }
     }
 
+    /// The iPhone is back in range: send what it missed at once.
+    nonisolated func sessionReachabilityDidChange(_ session: WCSession) {
+        guard session.isReachable else { return }
+        Task { @MainActor in await self.refresh() }
+    }
+
     /// The iPhone app was opened, or its language or settings changed.
     nonisolated func session(
         _ session: WCSession, didReceiveApplicationContext applicationContext: [String: Any]

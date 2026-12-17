@@ -99,6 +99,12 @@ extension WatchReceiver: WCSessionDelegate {
         Task { @MainActor in self.updateStatus() }
     }
 
+    /// The watch app is in reach again: ask at once instead of at the next minute.
+    nonisolated func sessionReachabilityDidChange(_ session: WCSession) {
+        guard session.isReachable else { return }
+        Task { @MainActor in self.requestUpdate() }
+    }
+
     nonisolated func session(_ session: WCSession, didReceiveMessageData messageData: Data) {
         Task { @MainActor in self.receive(messageData) }
     }
