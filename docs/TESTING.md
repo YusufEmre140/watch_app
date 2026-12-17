@@ -77,4 +77,5 @@ Log of one connection:
   been checked with sample data.
 - The look of the sleep and history charts with real data: only checked in the Simulator with sample data.
 - The charging symbol has only been checked with sample data, not with the watch on its charger.
+- A night without the watch: the Health screen should then show no sleep.
 - How often watchOS runs the background updates while both apps are closed.
