@@ -52,10 +52,21 @@ final class WatchModel: NSObject {
         send()
     }
 
-    private func send() {
+    /// Sends at once when the battery level or charging changed. Cheap, so it runs often.
+    func sendIfBatteryChanged() {
+        let (level, isCharging) = Self.battery()
+        guard level != snapshot.batteryLevel || isCharging != snapshot.isCharging else { return }
+        send()
+    }
+
+    private static func battery() -> (level: Int?, isCharging: Bool) {
         let device = WKInterfaceDevice.current()
-        snapshot.batteryLevel = device.batteryLevel < 0 ? nil : Int((device.batteryLevel * 100).rounded())
-        snapshot.isCharging = device.batteryState == .charging || device.batteryState == .full
+        let level = device.batteryLevel < 0 ? nil : Int((device.batteryLevel * 100).rounded())
+        return (level, device.batteryState == .charging || device.batteryState == .full)
+    }
+
+    private func send() {
+        (snapshot.batteryLevel, snapshot.isCharging) = Self.battery()
         snapshot.date = Date()
         let connection = WCSession.default
         guard connection.activationState == .activated,

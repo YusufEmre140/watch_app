@@ -107,6 +107,13 @@ private struct WatchView: View {
                 try? await Task.sleep(for: SettingsStore.shared.value.pace.foreground)
             }
         }
+        // watchOS does not announce battery changes, so the level is checked while on screen.
+        .task(id: scenePhase) {
+            while scenePhase == .active && !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(15))
+                model.sendIfBatteryChanged()
+            }
+        }
     }
 
     private func heartRate(_ reading: HealthSummary.Reading?) -> some View {

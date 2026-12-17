@@ -75,10 +75,17 @@ struct HealthView: View {
                         Image(systemName: "bolt.fill").font(.caption).foregroundStyle(.green)
                     }
                     Text(L("%@%%", String(level))).foregroundStyle(Color.primary)
+                    // The battery is as old as the last message from the watch.
+                    TimelineView(.periodic(from: .now, by: 30)) { _ in
+                        if snapshot.date.timeIntervalSinceNow < -120 {
+                            Text("· " + Format.ago(snapshot.date))
+                        }
+                    }
                 }
                 .accessibilityElement()
                 .accessibilityLabel(L("Battery"))
-                .accessibilityValue(L("%@%%", String(level)) + (snapshot.isCharging ? ", " + L("Charging") : ""))
+                .accessibilityValue(L("%@%%", String(level)) + (snapshot.isCharging ? ", " + L("Charging") : "")
+                    + ", " + Format.ago(snapshot.date))
             }
             Spacer()
             if isDemo {
