@@ -65,8 +65,8 @@ services → read values and subscribe to changes.
 - A lost connection is retried up to 3 times, after 1, 2 and 4 seconds.
 - The app returns to the last watch when it is opened or brought back to the screen.
 - It belongs to one watch and ignores all others until the user chooses a different one.
-- Health values are updated every minute while the app is open. In the background, watchOS decides
-  when an update runs.
+- Health values are updated every minute while the app is open, or every 5 or 15 minutes if chosen.
+  In the background, watchOS decides when an update runs.
 
 ## Information retrieved
 
@@ -76,8 +76,9 @@ services → read values and subscribe to changes.
 - **Sleep:** duration, stages, time awake and heart rate while asleep
 - **Body:** blood oxygen and breathing rate
 - **History:** steps, sleep and resting heart rate of up to 30 days, bedtimes and wake-up times
-- **Notifications:** low watch battery and completed move goal, if switched on
 - **If the watch has recorded them:** ECG, sound level, daylight, workouts and more
+
+If switched on, the app sends a notification when the watch battery is low or the move goal is reached.
 
 ## Test results
 
