@@ -44,9 +44,10 @@ struct HealthView: View {
                         Text(L("No sleep data")).foregroundStyle(.secondary)
                     }
                 }
-                if data.history.contains(where: { $0.steps != nil || $0.sleep != nil || $0.restingHeartRate != nil }) {
-                    HistoryCard(days: data.history)
+                if let schedule = SleepSchedule(receiver.lastWeek) {
+                    SleepScheduleCard(schedule: schedule, days: receiver.lastWeek)
                 }
+                if !receiver.history.isEmpty { HistoryCard(stored: receiver.history) }
                 if BodyCard.hasContent(data) { BodyCard(data: data) }
                 if let noise = data.noise { SoundCard(noise: noise, today: data.noiseToday) }
                 if let ecg = data.ecg { ECGCard(ecg: ecg) }

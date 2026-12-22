@@ -20,13 +20,6 @@ struct HealthSummary: Codable {
         /// The recording in microvolts, 128 values per second.
         let microvolts: [Int]
     }
-    /// One day of the history. Sleep is the night that ended on this day.
-    struct Day: Codable {
-        let date: Date
-        var steps: Double?
-        var sleep: TimeInterval?
-        var restingHeartRate: Double?
-    }
     struct Workout: Codable, Identifiable {
         let id: UUID
         let name: String
@@ -62,7 +55,8 @@ struct HealthSummary: Codable {
     var remSleep: TimeInterval?
     /// Time awake between falling asleep and getting up.
     var awake: TimeInterval?
-    var history: [Day] = []
+    /// The last seven days.
+    var history: [HealthDay] = []
     var workouts: [Workout] = []
 }
 

@@ -159,4 +159,83 @@ final class WatchCoreTests: XCTestCase {
         XCTAssertEqual(HealthMath.nightsToShow(at: day + 6 * 3600, calendar: calendar), [lastNight])
         XCTAssertEqual(HealthMath.nightsToShow(at: day + 23 * 3600, calendar: calendar), [lastNight])
     }
+
+    private func utcCalendar() throws -> Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "UTC"))
+        return calendar
+    }
+
+    func testStoredDaysSurviveWhenTheWatchForgetsThem() throws {
+        let calendar = try utcCalendar()
+        let days = (0..<4).map { Date(timeIntervalSince1970: Double($0) * 86400) }
+        let stored = [HealthDay(date: days[0], steps: 100), HealthDay(date: days[1], steps: 200, sleep: 50)]
+        let new = [HealthDay(date: days[1], steps: 250), HealthDay(date: days[2], restingHeartRate: 60)]
+        let merged = HealthDay.merge(stored, with: new, keeping: 30, calendar: calendar)
+        XCTAssertEqual(merged, [
+            HealthDay(date: days[0], steps: 100), HealthDay(date: days[1], steps: 250, sleep: 50),
+            HealthDay(date: days[2], restingHeartRate: 60),
+        ])
+        XCTAssertEqual(
+            HealthDay.merge(stored, with: new, keeping: 2, calendar: calendar).map(\.date), [days[1], days[2]])
+        XCTAssertEqual(
+            HealthDay.last(3, of: merged, until: days[3] + 60, calendar: calendar).map(\.steps), [250, nil, nil])
+    }
+
+    func testTheMainSleepLeavesOutNaps() throws {
+        let day = Date(timeIntervalSince1970: 10 * 86400)
+        let night = [
+            DateInterval(start: day - 1800, end: day + 3 * 3600),
+            DateInterval(start: day + 3.5 * 3600, end: day + 7 * 3600),
+            DateInterval(start: day + 14 * 3600, end: day + 15 * 3600),
+        ]
+        XCTAssertEqual(
+            HealthMath.mainSleepPerNight(night, calendar: try utcCalendar()),
+            [day: DateInterval(start: day - 1800, end: day + 7 * 3600)])
+    }
+
+    func testSleepScheduleAcrossMidnight() throws {
+        let calendar = try utcCalendar()
+        let days = (10..<12).map { Date(timeIntervalSince1970: Double($0) * 86400) }
+        // 23:00 to 07:00, then 01:00 to 09:00.
+        let nights = [
+            HealthDay(date: days[0], bedtime: days[0] - 3600, wakeTime: days[0] + 7 * 3600),
+            HealthDay(date: days[1], bedtime: days[1] + 3600, wakeTime: days[1] + 9 * 3600),
+        ]
+        let schedule = try XCTUnwrap(SleepSchedule(nights, calendar: calendar))
+        XCTAssertEqual(schedule.averageBedtime, 6, accuracy: 0.001) // midnight
+        XCTAssertEqual(schedule.averageWakeTime, 14, accuracy: 0.001) // 08:00
+        XCTAssertEqual(schedule.bedtimeVariation, 1, accuracy: 0.001)
+        XCTAssertNil(SleepSchedule([nights[0], HealthDay(date: days[1])], calendar: calendar))
+    }
+
+    func testAlertsComeOnce() throws {
+        let calendar = try utcCalendar()
+        let now = Date(timeIntervalSince1970: 10 * 86400 + 12 * 3600)
+        var rules = AlertRules()
+        func check(
+            _ battery: Int, charging: Bool = false, move: Double = 0, at time: Date, measured: Date? = nil
+        ) -> [WatchAlert] {
+            rules.alerts(
+                sent: time, battery: battery, isCharging: charging, measured: measured ?? time,
+                move: move, goal: 500, now: time, calendar: calendar)
+        }
+        XCTAssertEqual(check(21, at: now), [])
+        XCTAssertEqual(check(20, at: now), [.lowBattery(level: 20)])
+        XCTAssertEqual(check(15, at: now), [])
+        XCTAssertEqual(check(16, charging: true, at: now), [])
+        XCTAssertEqual(check(18, at: now), [.lowBattery(level: 18)])
+        XCTAssertEqual(check(80, move: 510, at: now), [.goalReached(calories: 510)])
+        XCTAssertEqual(check(80, move: 600, at: now + 60), [])
+        // The next day, yesterday's values do not count, but a new goal does.
+        XCTAssertEqual(check(80, move: 600, at: now + 86400, measured: now), [])
+        XCTAssertEqual(check(80, move: 505, at: now + 86400), [.goalReached(calories: 505)])
+    }
+
+    func testOldMessagesDoNotAlert() {
+        var rules = AlertRules()
+        let now = Date()
+        XCTAssertEqual(rules.alerts(
+            sent: now - 7200, battery: 5, isCharging: false, measured: now, move: 900, goal: 500, now: now), [])
+    }
 }

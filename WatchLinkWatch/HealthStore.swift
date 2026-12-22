@@ -125,7 +125,7 @@ final class HealthStore {
     }
 
     /// The last seven days, today included.
-    private func history(until today: Date, calendar: Calendar) async throws -> [HealthSummary.Day] {
+    private func history(until today: Date, calendar: Calendar) async throws -> [HealthDay] {
         let dates = (0..<7).reversed().compactMap { calendar.date(byAdding: .day, value: -$0, to: today) }
         guard let first = dates.first else { return [] }
         let steps = HealthMath.dailyTotals(
@@ -134,15 +134,18 @@ final class HealthStore {
         let sleep = try await samples(
             HKCategoryType(.sleepAnalysis), in: DateInterval(start: first - 6 * 3600, end: Date()))
             .compactMap { $0 as? HKCategorySample }
-        let nights = HealthMath.sleepPerNight(
-            intervals(in: HKCategoryValueSleepAnalysis.allAsleepValues, of: sleep), calendar: calendar)
+        let asleep = intervals(in: HKCategoryValueSleepAnalysis.allAsleepValues, of: sleep)
+        let nights = HealthMath.sleepPerNight(asleep, calendar: calendar)
+        let mainSleep = HealthMath.mainSleepPerNight(asleep, calendar: calendar)
         // Newest first, so the first one of a day is its final value.
         let resting = Dictionary(
             try await quantities(.restingHeartRate, since: first)
                 .map { (calendar.startOfDay(for: $0.startDate), $0.quantity.doubleValue(for: Self.bpm)) },
             uniquingKeysWith: { newest, _ in newest })
         return dates.map {
-            .init(date: $0, steps: steps[$0], sleep: nights[$0], restingHeartRate: resting[$0])
+            HealthDay(
+                date: $0, steps: steps[$0], sleep: nights[$0], restingHeartRate: resting[$0],
+                bedtime: mainSleep[$0]?.start, wakeTime: mainSleep[$0]?.end)
         }
     }
 

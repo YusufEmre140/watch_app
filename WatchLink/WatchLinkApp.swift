@@ -4,11 +4,26 @@ import WatchCore
 @main
 struct WatchLinkApp: App {
     @State private var manager = WatchManager()
+    #if os(iOS)
+    @State private var receiver: WatchReceiver
+
+    /// iOS also starts the app in the background for new values, when no screen appears.
+    init() {
+        let receiver = WatchReceiver()
+        receiver.start()
+        _receiver = State(initialValue: receiver)
+    }
+    #endif
 
     var body: some Scene {
         WindowGroup {
+            #if os(iOS)
+            RootView(manager: manager, receiver: receiver)
+                .onAppear { manager.start() }
+            #else
             RootView(manager: manager)
                 .onAppear { manager.start() }
+            #endif
         }
         #if os(macOS)
         .defaultSize(width: 460, height: 680)
@@ -19,7 +34,7 @@ struct WatchLinkApp: App {
 #if os(iOS)
 private struct RootView: View {
     let manager: WatchManager
-    @State private var receiver = WatchReceiver()
+    let receiver: WatchReceiver
     @Environment(\.scenePhase) private var scenePhase
     /// The app opens on the tab that was used last.
     @AppStorage("tab") private var tab = "health"
@@ -36,7 +51,6 @@ private struct RootView: View {
                 .tabItem { Label(L("Watch"), systemImage: "applewatch") }
                 .tag("watch")
         }
-        .onAppear { receiver.start() }
         .onChange(of: AppLanguage.shared.code) { receiver.requestUpdate() }
         .onChange(of: SettingsStore.shared.value) { receiver.requestUpdate() }
         .task(id: scenePhase) {

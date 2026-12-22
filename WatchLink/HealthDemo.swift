@@ -17,6 +17,12 @@ extension WatchSnapshot {
             demo.summary.cardioFitness = nil
             demo.summary.walkingHeartRate = nil
         }
+        // `-alerts YES` has a low battery and a completed move goal.
+        if UserDefaults.standard.bool(forKey: "alerts") {
+            demo.batteryLevel = 18
+            demo.measured = Date()
+            demo.summary.move = .init(value: 520, goal: 500)
+        }
         // `-nosleep YES` shows a night without the watch.
         if UserDefaults.standard.bool(forKey: "nosleep") { demo.summary.sleep = nil }
         // `-charging YES` shows the watch on its charger.
@@ -28,7 +34,8 @@ extension WatchSnapshot {
     }
 
     private static var fullDemo: WatchSnapshot {
-        let today = Calendar.current.startOfDay(for: Date())
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: Date())
         let hours = [(0, 52, 60), (1, 50, 58), (2, 49, 57), (3, 50, 61), (7, 58, 92),
                      (8, 66, 104), (9, 64, 88), (11, 62, 96), (12, 70, 141), (13, 68, 99)]
         return WatchSnapshot(
@@ -67,10 +74,17 @@ extension WatchSnapshot {
                     .init(hour: today + Double($0.0) * 3600, low: $0.1, high: $0.2, average: $0.3)
                 },
                 deepSleep: 3900, remSleep: 5700, awake: 1500,
-                history: [(8120, 7.1, 59), (5230, 6.4, 61), (nil, nil, nil), (10450, 7.8, 58),
-                          (6890, 5.9, 62), (9310, 8.2, 57), (7384, 7.25, 57)].enumerated().map { index, day in
-                    .init(date: Calendar.current.date(byAdding: .day, value: index - 6, to: today)!,
-                          steps: day.0, sleep: day.1.map { $0 * 3600 }, restingHeartRate: day.2)
+                history: (0..<30).compactMap { ago in
+                    // Days 4 and 17 are missing, as if the watch was not worn.
+                    guard ago != 4, ago != 17 else { return nil }
+                    let day = calendar.date(byAdding: .day, value: -ago, to: today)!
+                    let wave = Double((ago * 37) % 10)
+                    let bedtime = day + (wave * 12 - 40) * 60
+                    let hours = 6.3 + Double((ago * 23) % 8) / 4
+                    return HealthDay(
+                        date: day, steps: 5200 + wave * 560, sleep: hours * 3600,
+                        restingHeartRate: 56 + Double((ago * 13) % 7),
+                        bedtime: bedtime, wakeTime: bedtime + (hours + 0.3) * 3600)
                 },
                 workouts: [.init(
                     id: UUID(), name: "Running", start: Date() - 90000, duration: 1920, calories: 301)]),

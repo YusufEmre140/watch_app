@@ -66,6 +66,10 @@ connection is needed:
 
 The ECG recording is averaged from 512 to 128 values per second to keep the message small.
 
+The watch only keeps recent days, so the iPhone stores up to 30 of them in a file that is left out of
+backups. Notifications are decided on the iPhone from each message of the watch: once per discharge
+for a battery at 20% or less, and once a day for the move goal.
+
 ## Settings
 
 The update frequency and what the watch app shows are chosen on the iPhone and sent together with

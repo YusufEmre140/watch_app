@@ -21,6 +21,7 @@ struct WatchSettingsSection: View {
         } footer: {
             Text(L("Fewer updates save the watch's battery. In the background, the watch decides the exact time."))
         }
+        AlertsSection()
         Section {
             Button {
                 // Opens Apple's Watch app.
@@ -34,6 +35,22 @@ struct WatchSettingsSection: View {
             Text(L(couldNotOpen
                 ? "The Watch app could not be opened. Open it from your Home Screen."
                 : "Watch faces, brightness, sounds and notifications can only be changed in Apple's Watch app."))
+        }
+    }
+}
+
+private struct AlertsSection: View {
+    var body: some View {
+        @Bindable var alerts = AlertCenter.shared
+        Section {
+            Toggle(L("When the watch battery is low"), isOn: $alerts.announcesBattery)
+            Toggle(L("When the move goal is reached"), isOn: $alerts.announcesGoal)
+        } header: {
+            Text(L("Notifications"))
+        } footer: {
+            Text(L(alerts.isDenied
+                ? "Allow notifications for Pulsera in the Settings app first."
+                : "They can come late, because the watch sends values from time to time."))
         }
     }
 }

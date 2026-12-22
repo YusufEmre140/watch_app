@@ -6,7 +6,7 @@ An iPhone app that connects to a smartwatch over Bluetooth, retrieves its inform
 on screen. It includes a companion app for Apple Watch, which reads health measurements on the watch
 and sends them to the iPhone.
 
-<img src="docs/screenshots/health.png" width="250" alt="Health screen: activity rings and heart rate"> <img src="docs/screenshots/history.png" width="250" alt="Health screen: heart rate while asleep and steps of the last seven days">
+<img src="docs/screenshots/health.png" width="250" alt="Health screen: activity rings and heart rate"> <img src="docs/screenshots/history.png" width="250" alt="Health screen: sleep schedule and steps of the last 30 days">
 
 *The app is in Turkish and English. The screenshots show sample data.*
 
@@ -50,6 +50,7 @@ GATT services the app reads, if the watch offers them:
 | HealthKit | Reading the measurements on the watch |
 | Swift Charts | Heart rate, sleep and history charts |
 | MediaPlayer, AVKit | Showing and controlling the song in Apple Music, and choosing the audio output |
+| UserNotifications | Low battery and move goal notifications |
 | XCTest | Unit tests |
 
 No third-party libraries are used.
@@ -74,7 +75,8 @@ services → read values and subscribe to changes.
 - **Heart:** heart rate through the day, resting heart rate and variability
 - **Sleep:** duration, stages, time awake and heart rate while asleep
 - **Body:** blood oxygen and breathing rate
-- **History:** steps, sleep and resting heart rate of the last 7 days
+- **History:** steps, sleep and resting heart rate of up to 30 days, bedtimes and wake-up times
+- **Notifications:** low watch battery and completed move goal, if switched on
 - **If the watch has recorded them:** ECG, sound level, daylight, workouts and more
 
 ## Test results
@@ -83,7 +85,7 @@ Tested with an iPhone 16 Pro Max, an Apple Watch Series 10 and a Mac.
 
 | Test | Result |
 | --- | --- |
-| 20 unit tests (decoding, calculations, retry rule) | Passed |
+| 25 unit tests (decoding, calculations, retry and alert rules) | Passed |
 | Finding the watch | Passed, in 2 to 3 seconds |
 | Connecting and reading manufacturer and model | Passed, in 4 to 5 seconds |
 | Disconnecting, and reconnecting when the app is reopened | Passed |

@@ -82,6 +82,26 @@ public enum HealthMath {
             .map { DateInterval(start: $0 - 6 * 3600, duration: 24 * 3600) }
     }
 
+    /// The longest sleep of each night, under the day the night ends on. Waking up for less than an
+    /// hour does not end it, but an afternoon nap is not part of it.
+    public static func mainSleepPerNight(
+        _ intervals: [DateInterval], calendar: Calendar = .current
+    ) -> [Date: DateInterval] {
+        Dictionary(grouping: intervals) { calendar.startOfDay(for: $0.start + 6 * 3600) }
+            .compactMapValues { night in
+                var blocks: [DateInterval] = []
+                for interval in night.sorted(by: { $0.start < $1.start }) {
+                    if let last = blocks.last, interval.start.timeIntervalSince(last.end) < 3600 {
+                        blocks[blocks.count - 1] = DateInterval(
+                            start: last.start, end: max(last.end, interval.end))
+                    } else {
+                        blocks.append(interval)
+                    }
+                }
+                return blocks.max { $0.duration < $1.duration }
+            }
+    }
+
     /// Total time covered by the intervals, counting overlapping time once.
     public static func coveredTime(_ intervals: [DateInterval]) -> TimeInterval {
         var total: TimeInterval = 0

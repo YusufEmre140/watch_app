@@ -1,10 +1,12 @@
 #if os(iOS)
 import Charts
 import SwiftUI
+import WatchCore
 
-/// The last seven days of one measurement at a time. Days without a value stay empty.
+/// The last 7 or 30 days of one measurement at a time. Days without a value stay empty.
 struct HistoryCard: View {
-    let days: [HealthSummary.Day]
+    let stored: [HealthDay]
+    @AppStorage("historyDays") private var length = 7
     @State private var topic = Topic.steps
     @State private var selectedDate: Date?
 
@@ -36,6 +38,8 @@ struct HistoryCard: View {
         var id: Date { day }
     }
 
+    private var days: [HealthDay] { HealthDay.last(length, of: stored, until: Date()) }
+
     /// Sleep is in hours, so that the axis has round numbers.
     private var points: [Point] {
         var missing = 0
@@ -60,18 +64,29 @@ struct HistoryCard: View {
     }
 
     var body: some View {
-        Card(title: "Last 7 days", icon: "calendar", color: topic.color) {
-            Picker(L("Last 7 days"), selection: $topic) {
+        Card(title: "History", icon: "calendar", color: topic.color) {
+            Picker(L("History"), selection: $topic) {
                 ForEach(Topic.allCases, id: \.self) { Text(L($0.rawValue)).tag($0) }
             }
             .pickerStyle(.segmented)
             .labelsHidden()
-            if let average {
-                Stat(title: topic.averageTitle, value: text(average), unit: topic == .heart ? L("bpm") : "")
+            HStack(alignment: .top) {
+                if let average {
+                    Stat(title: topic.averageTitle, value: text(average), unit: topic == .heart ? L("bpm") : "")
+                }
+                Spacer(minLength: 8)
+                Picker(L("Period"), selection: $length) {
+                    Text(L("7 days")).tag(7)
+                    Text(L("30 days")).tag(30)
+                }
+                .pickerStyle(.menu)
+                .buttonStyle(.bordered)
+                .fixedSize()
             }
             chart
         }
         .onChange(of: topic) { selectedDate = nil }
+        .onChange(of: length) { selectedDate = nil }
     }
 
     private var chart: some View {
@@ -92,7 +107,7 @@ struct HistoryCard: View {
                     .foregroundStyle(topic.color)
                 PointMark(
                     x: .value(L("Day"), point.day, unit: .day), y: .value(L(topic.rawValue), point.value))
-                    .symbolSize(60)
+                    .symbolSize(length == 7 ? 60 : 24)
                     .foregroundStyle(topic.color)
                     .accessibilityLabel(dayName(point.day))
                     .accessibilityValue(text(point.value))
@@ -100,7 +115,7 @@ struct HistoryCard: View {
                 BarMark(
                     x: .value(L("Day"), point.day, unit: .day), y: .value(L(topic.rawValue), point.value),
                     width: .ratio(0.55))
-                    .cornerRadius(5)
+                    .cornerRadius(length == 7 ? 5 : 2)
                     .foregroundStyle(topic.color.opacity(selected == nil || selected?.day == point.day ? 1 : 0.35))
                     .accessibilityLabel(dayName(point.day))
                     .accessibilityValue(text(point.value))
@@ -109,8 +124,19 @@ struct HistoryCard: View {
         .chartXScale(domain: first...end)
         .chartYScale(domain: .automatic(includesZero: topic != .heart))
         .chartXAxis {
-            AxisMarks(values: .stride(by: .day)) {
-                AxisValueLabel(format: .dateTime.weekday(.abbreviated).locale(locale), centered: true)
+            if length == 7 {
+                AxisMarks(values: .stride(by: .day)) {
+                    AxisValueLabel(format: .dateTime.weekday(.abbreviated).locale(locale), centered: true)
+                }
+            } else {
+                // One label a week; one right at the end would have no room.
+                let weeks = stride(from: 0, to: length - 5, by: 7).compactMap {
+                    calendar.date(byAdding: .day, value: $0, to: first)
+                }
+                AxisMarks(values: weeks) {
+                    AxisGridLine()
+                    AxisValueLabel(format: .dateTime.day().month(.abbreviated).locale(locale))
+                }
             }
         }
         .chartXSelection(value: $selectedDate)
