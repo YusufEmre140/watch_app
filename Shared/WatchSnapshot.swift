@@ -76,5 +76,8 @@ struct WatchSnapshot: Codable {
     /// When the summary was read. Nil if only the battery could be read.
     var measured: Date?
 
+    /// Version of the watch app, to tell whether the iPhone has updated it.
+    var appVersion: String?
+
     static let contextKey = "snapshot"
 }

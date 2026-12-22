@@ -63,6 +63,7 @@ final class WatchReceiver: NSObject {
         }
         snapshot = new
         logger.notice("Received values measured \(Int(-new.date.timeIntervalSinceNow), privacy: .public) s ago")
+        logger.notice("Watch app version: \(new.appVersion ?? "older than 1.1", privacy: .public)")
         let days = new.summary.history
         logger.notice("""
             Days with steps: \(days.filter { $0.steps != nil }.count, privacy: .public), \

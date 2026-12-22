@@ -68,6 +68,7 @@ final class WatchModel: NSObject {
     private func send() {
         (snapshot.batteryLevel, snapshot.isCharging) = Self.battery()
         snapshot.date = Date()
+        snapshot.appVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String
         let connection = WCSession.default
         guard connection.activationState == .activated,
               let data = try? JSONEncoder().encode(snapshot) else { return }
