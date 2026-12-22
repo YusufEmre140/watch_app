@@ -1,6 +1,6 @@
 # Test results
 
-Tested on 16 and 17 December 2026 with a Mac, an iPhone 16 Pro Max and an Apple Watch Series 10.
+Tested on 16, 17 and 22 December 2026 with a Mac, an iPhone 16 Pro Max and an Apple Watch Series 10.
 
 ## Automated tests
 
@@ -19,6 +19,7 @@ The app builds for macOS, iOS and watchOS.
 | Values arrive from the watch | Passed: battery, rings, steps, distance, flights and heart data |
 | History of the last 7 days | Passed: 5 days of steps, 3 nights of sleep and 3 days of resting heart rate arrived |
 | Changing the language on the iPhone | Passed: the watch app saved the same language |
+| Version 1.1 on both devices | Passed: the iPhone received values from version 1.1 of the watch app |
 | Values requested by the iPhone app | Passed: the watch answered in about half a second |
 | The same with the watch app stopped | Passed: new values arrived after about 34 seconds |
 | The same right after installing, before the watch app was opened once | No answer within 25 seconds; it works after opening it once |
@@ -78,6 +79,6 @@ Log of one connection:
 - The look of the sleep and history charts with real data: only checked in the Simulator with sample data.
 - The charging symbol has only been checked with sample data, not with the watch on its charger.
 - A night without the watch: the Health screen should then show no sleep.
-- Battery changes sent within 15 seconds while the watch app is open: not yet installed on the watch.
-- Values arriving as soon as the watch comes back in range: not yet installed on the watch.
+- Battery changes sent within 15 seconds while the watch app is open: installed, but not observed.
+- Values arriving as soon as the watch comes back in range: installed, but not observed.
 - How often watchOS runs the background updates while both apps are closed.
