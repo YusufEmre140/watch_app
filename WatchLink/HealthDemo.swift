@@ -17,6 +17,8 @@ extension WatchSnapshot {
             demo.summary.cardioFitness = nil
             demo.summary.walkingHeartRate = nil
         }
+        // `-nosleep YES` shows a night without the watch.
+        if UserDefaults.standard.bool(forKey: "nosleep") { demo.summary.sleep = nil }
         // `-charging YES` shows the watch on its charger.
         if UserDefaults.standard.bool(forKey: "charging") {
             demo.isCharging = true

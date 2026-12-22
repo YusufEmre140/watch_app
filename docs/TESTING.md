@@ -4,10 +4,10 @@ Tested on 16, 17 and 22 December 2026 with a Mac, an iPhone 16 Pro Max and an Ap
 
 ## Automated tests
 
-`swift test` in `WatchCore`: 19 tests, 0 failures. They cover decoding of every value,
+`swift test` in `WatchCore`: 20 tests, 0 failures. They cover decoding of every value,
 rejection of malformed data, watch detection, the retry delays, remembering one watch, leaving
 out data from other devices, hourly ranges, sleep time, shortening an ECG recording and
-translatable messages. All 175 texts have a Turkish translation.
+translatable messages. All 176 texts have a Turkish translation.
 
 The app builds for macOS, iOS and watchOS.
 
@@ -19,7 +19,7 @@ The app builds for macOS, iOS and watchOS.
 | Values arrive from the watch | Passed: battery, rings, steps, distance, flights and heart data |
 | History of the last 7 days | Passed: 5 days of steps, 3 nights of sleep and 3 days of resting heart rate arrived |
 | Changing the language on the iPhone | Passed: the watch app saved the same language |
-| Version 1.1 on both devices | Passed: the iPhone received values from version 1.1 of the watch app |
+| Version 1.2 on both devices | Passed: the iPhone received values from version 1.2 of the watch app |
 | Values requested by the iPhone app | Passed: the watch answered in about half a second |
 | The same with the watch app stopped | Passed: new values arrived after about 34 seconds |
 | The same right after installing, before the watch app was opened once | No answer within 25 seconds; it works after opening it once |
@@ -78,7 +78,8 @@ Log of one connection:
   been checked with sample data.
 - The look of the sleep and history charts with real data: only checked in the Simulator with sample data.
 - The charging symbol has only been checked with sample data, not with the watch on its charger.
-- A night without the watch: the Health screen should then show no sleep.
+- A real night without the watch: the sleep card should then say "No sleep data". Only checked in the
+  Simulator.
 - Battery changes sent within 15 seconds while the watch app is open: installed, but not observed.
 - Values arriving as soon as the watch comes back in range: installed, but not observed.
 - How often watchOS runs the background updates while both apps are closed.

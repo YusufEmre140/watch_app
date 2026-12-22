@@ -37,7 +37,13 @@ struct HealthView: View {
                 status(snapshot)
                 ActivityCard(data: data)
                 if HeartCard.hasContent(data) { HeartCard(data: data) }
-                if let sleep = data.sleep, sleep > 0 { SleepCard(data: data, total: sleep) }
+                if let sleep = data.sleep, sleep > 0 {
+                    SleepCard(data: data, total: sleep)
+                } else {
+                    Card(title: "Last sleep", icon: "moon.fill", color: .indigo) {
+                        Text(L("No sleep data")).foregroundStyle(.secondary)
+                    }
+                }
                 if data.history.contains(where: { $0.steps != nil || $0.sleep != nil || $0.restingHeartRate != nil }) {
                     HistoryCard(days: data.history)
                 }

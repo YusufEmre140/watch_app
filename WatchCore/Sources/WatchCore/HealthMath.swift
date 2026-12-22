@@ -73,6 +73,15 @@ public enum HealthMath {
             .mapValues(coveredTime)
     }
 
+    /// The nights whose sleep may be shown, best first. A night runs from 6 pm to 6 pm. Until 6 am
+    /// the new night has often not been slept yet, so the one before it may be shown instead.
+    public static func nightsToShow(at now: Date, calendar: Calendar = .current) -> [DateInterval] {
+        let today = calendar.startOfDay(for: now)
+        let days = calendar.component(.hour, from: now) < 6 ? [0, -1] : [0]
+        return days.compactMap { calendar.date(byAdding: .day, value: $0, to: today) }
+            .map { DateInterval(start: $0 - 6 * 3600, duration: 24 * 3600) }
+    }
+
     /// Total time covered by the intervals, counting overlapping time once.
     public static func coveredTime(_ intervals: [DateInterval]) -> TimeInterval {
         var total: TimeInterval = 0

@@ -148,4 +148,15 @@ final class WatchCoreTests: XCTestCase {
         ]
         XCTAssertEqual(HealthMath.sleepPerNight(night, calendar: calendar), [next: 10800])
     }
+
+    func testThePreviousNightIsOnlyShownUntilMorning() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "UTC"))
+        let day = Date(timeIntervalSince1970: 10 * 86400)
+        let lastNight = DateInterval(start: day - 6 * 3600, duration: 86400)
+        let nightBefore = DateInterval(start: day - 30 * 3600, duration: 86400)
+        XCTAssertEqual(HealthMath.nightsToShow(at: day + 1800, calendar: calendar), [lastNight, nightBefore])
+        XCTAssertEqual(HealthMath.nightsToShow(at: day + 6 * 3600, calendar: calendar), [lastNight])
+        XCTAssertEqual(HealthMath.nightsToShow(at: day + 23 * 3600, calendar: calendar), [lastNight])
+    }
 }

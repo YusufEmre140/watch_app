@@ -76,7 +76,7 @@ final class HealthStore {
             .distanceWalkingRunning, .meterUnit(with: .kilo), since: today)
         result.flights = try await total(.flightsClimbed, .count(), since: today)
 
-        try await addSleep(to: &result, today: today, calendar: calendar)
+        try await addSleep(to: &result, calendar: calendar)
         result.history = try await history(until: today, calendar: calendar)
 
         let recent = DateInterval(start: today - 30 * 86400, end: Date())
@@ -92,14 +92,16 @@ final class HealthStore {
         return result
     }
 
-    /// Adds last night's sleep. A night runs from 6 pm to 6 pm. A night without the watch shows no
-    /// sleep at all, rather than an older night.
-    private func addSleep(
-        to result: inout HealthSummary, today: Date, calendar: Calendar
-    ) async throws {
-        let night = DateInterval(start: today - 6 * 3600, duration: 24 * 3600)
-        let sleep = try await samples(HKCategoryType(.sleepAnalysis), in: night)
-            .compactMap { $0 as? HKCategorySample }
+    /// Adds last night's sleep. A night without the watch has none, rather than an older one.
+    private func addSleep(to result: inout HealthSummary, calendar: Calendar) async throws {
+        var sleep: [HKCategorySample] = []
+        for night in HealthMath.nightsToShow(at: Date(), calendar: calendar) where sleep.isEmpty {
+            let recorded = try await samples(HKCategoryType(.sleepAnalysis), in: night)
+                .compactMap { $0 as? HKCategorySample }
+            if !intervals(in: HKCategoryValueSleepAnalysis.allAsleepValues, of: recorded).isEmpty {
+                sleep = recorded
+            }
+        }
         let asleep = intervals(in: HKCategoryValueSleepAnalysis.allAsleepValues, of: sleep)
         guard let start = asleep.map(\.start).min(), let end = asleep.map(\.end).max()
         else { return }

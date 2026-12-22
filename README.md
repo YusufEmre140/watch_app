@@ -83,7 +83,7 @@ Tested with an iPhone 16 Pro Max, an Apple Watch Series 10 and a Mac.
 
 | Test | Result |
 | --- | --- |
-| 19 unit tests (decoding, calculations, retry rule) | Passed |
+| 20 unit tests (decoding, calculations, retry rule) | Passed |
 | Finding the watch | Passed, in 2 to 3 seconds |
 | Connecting and reading manufacturer and model | Passed, in 4 to 5 seconds |
 | Disconnecting, and reconnecting when the app is reopened | Passed |
