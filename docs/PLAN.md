@@ -32,7 +32,7 @@ The app is the BLE **central** (it scans and connects). The watch is the **perip
 - **Unexpected disconnect:** retry up to 3 times, waiting 1, 2 and then 4 seconds.
 - **User disconnect:** do not retry.
 - **Bluetooth turned off:** clear the connection and show the reason.
-- **Next launch:** reconnect to the last watch, unless the user disconnected from it.
+- **Next launch, or coming back to the app:** reconnect to the last watch, unless the user disconnected from it.
 - **One watch only:** the first watch connected is remembered, and other watches are ignored
   until the user chooses to use a different one.
 
@@ -69,6 +69,9 @@ The ECG recording is averaged from 512 to 128 values per second to keep the mess
 The watch only keeps recent days, so the iPhone stores up to 30 of them in a file that is left out of
 backups. Notifications are decided on the iPhone from each message of the watch: once per discharge
 for a battery at 20% or less, and once a day for the move goal.
+
+Values from an earlier day are never shown as today's: without new data, the activity and sleep cards
+say so.
 
 ## Settings
 

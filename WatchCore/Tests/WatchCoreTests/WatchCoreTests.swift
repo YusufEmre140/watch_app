@@ -238,4 +238,15 @@ final class WatchCoreTests: XCTestCase {
         XCTAssertEqual(rules.alerts(
             sent: now - 7200, battery: 5, isCharging: false, measured: now, move: 900, goal: 500, now: now), [])
     }
+
+    func testOldSleepIsNotTheLastSleep() throws {
+        let calendar = try utcCalendar()
+        let day = Date(timeIntervalSince1970: 10 * 86400)
+        let bedtime = day - 3600
+        XCTAssertTrue(HealthMath.isLastSleep(from: bedtime, at: day + 8 * 3600, calendar: calendar))
+        XCTAssertTrue(HealthMath.isLastSleep(from: bedtime, at: day + 23 * 3600, calendar: calendar))
+        // After the next midnight it stays until morning, then it is gone.
+        XCTAssertTrue(HealthMath.isLastSleep(from: bedtime, at: day + 25 * 3600, calendar: calendar))
+        XCTAssertFalse(HealthMath.isLastSleep(from: bedtime, at: day + 31 * 3600, calendar: calendar))
+    }
 }

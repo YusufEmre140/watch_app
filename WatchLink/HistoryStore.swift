@@ -11,8 +11,14 @@ enum HistoryStore {
         URL.applicationSupportDirectory.appending(path: "history.json")
     }
 
-    static func load() -> [HealthDay] {
-        (try? Data(contentsOf: file)).flatMap { try? JSONDecoder().decode([HealthDay].self, from: $0) } ?? []
+    /// Fails if there is a file that cannot be read, as before the first unlock after a restart.
+    /// The caller must then not write, or the stored days would be lost.
+    static func load() throws -> [HealthDay] {
+        do {
+            return try JSONDecoder().decode([HealthDay].self, from: Data(contentsOf: file))
+        } catch CocoaError.fileReadNoSuchFile {
+            return []
+        }
     }
 
     /// - Returns: all stored days, including the new ones.

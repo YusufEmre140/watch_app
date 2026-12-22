@@ -4,10 +4,10 @@ Tested on 16, 17 and 22 December 2026 with a Mac, an iPhone 16 Pro Max and an Ap
 
 ## Automated tests
 
-`swift test` in `WatchCore`: 25 tests, 0 failures. They cover decoding of every value,
+`swift test` in `WatchCore`: 26 tests, 0 failures. They cover decoding of every value,
 rejection of malformed data, watch detection, the retry delays, remembering one watch, leaving
 out data from other devices, hourly ranges, sleep time, shortening an ECG recording and
-translatable messages. All 192 texts have a Turkish translation.
+translatable messages. All 193 texts have a Turkish translation.
 
 The app builds for macOS, iOS and watchOS.
 
@@ -21,7 +21,7 @@ The app builds for macOS, iOS and watchOS.
 | Storing the history on the iPhone | Passed: 7 days stored, 1 of them with a bedtime |
 | Notifications on the iPhone | Passed with sample values: low battery and move goal both appeared |
 | Changing the language on the iPhone | Passed: the watch app saved the same language |
-| Version 1.3 on both devices | Passed: the iPhone received values from version 1.3 of the watch app |
+| Version 1.4 on both devices | Passed: the iPhone received values from version 1.4 of the watch app |
 | Values requested by the iPhone app | Passed: the watch answered in about half a second |
 | The same with the watch app stopped | Passed: new values arrived after about 34 seconds |
 | The same right after installing, before the watch app was opened once | No answer within 25 seconds; it works after opening it once |
@@ -86,4 +86,6 @@ Log of one connection:
 - Values arriving as soon as the watch comes back in range: installed, but not observed.
 - Notifications while the iPhone app is closed: only seen with the app open.
 - The sleep schedule with real data: it needs two recorded nights, and only one was available.
+- A day on which the watch sends nothing: that the activity and sleep cards then say so.
+- Reconnecting over Bluetooth when returning to the app after it had given up.
 - How often watchOS runs the background updates while both apps are closed.

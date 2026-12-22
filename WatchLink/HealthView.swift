@@ -31,7 +31,7 @@ struct HealthView: View {
     }
 
     private func dashboard(_ snapshot: WatchSnapshot) -> some View {
-        let data = snapshot.summary
+        let data = isDemo ? snapshot.summary : snapshot.summary.current(measured: snapshot.measured ?? snapshot.date)
         return ScrollView {
             VStack(spacing: 14) {
                 status(snapshot)

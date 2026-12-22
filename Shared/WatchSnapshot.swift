@@ -60,6 +60,27 @@ struct HealthSummary: Codable {
     var workouts: [Workout] = []
 }
 
+extension HealthSummary {
+    /// Without the values that are out of date by now. The watch may not have sent anything since
+    /// yesterday, and its numbers must not be shown as today's.
+    func current(measured: Date, at now: Date = Date()) -> HealthSummary {
+        var result = self
+        if !Calendar.current.isDate(measured, inSameDayAs: now) {
+            result.move = nil
+            result.exercise = nil
+            result.stand = nil
+            result.steps = nil
+            result.distance = nil
+            result.flights = nil
+            result.daylight = nil
+            result.heartRateToday = []
+            result.noiseToday = []
+        }
+        if let sleepStart, !HealthMath.isLastSleep(from: sleepStart, at: now) { result.sleep = nil }
+        return result
+    }
+}
+
 /// What the watch app sends to the iPhone app.
 struct WatchSnapshot: Codable {
     var summary = HealthSummary()

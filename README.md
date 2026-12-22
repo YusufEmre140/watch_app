@@ -63,7 +63,7 @@ services → read values and subscribe to changes.
 **Supporting it:**
 
 - A lost connection is retried up to 3 times, after 1, 2 and 4 seconds.
-- The app returns to the last watch when it is opened again.
+- The app returns to the last watch when it is opened or brought back to the screen.
 - It belongs to one watch and ignores all others until the user chooses a different one.
 - Health values are updated every minute while the app is open. In the background, watchOS decides
   when an update runs.
@@ -85,7 +85,7 @@ Tested with an iPhone 16 Pro Max, an Apple Watch Series 10 and a Mac.
 
 | Test | Result |
 | --- | --- |
-| 25 unit tests (decoding, calculations, retry and alert rules) | Passed |
+| 26 unit tests (decoding, calculations, retry and alert rules) | Passed |
 | Finding the watch | Passed, in 2 to 3 seconds |
 | Connecting and reading manufacturer and model | Passed, in 4 to 5 seconds |
 | Disconnecting, and reconnecting when the app is reopened | Passed |

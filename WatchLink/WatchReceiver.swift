@@ -13,6 +13,8 @@ final class WatchReceiver: NSObject {
     private(set) var isWatchAppInstalled = true
     /// Up to 30 days, kept on this iPhone.
     private(set) var history: [HealthDay] = []
+    @ObservationIgnored private var isHistoryLoaded = false
+    @ObservationIgnored private var lastRequest = Date.distantPast
     var lastWeek: [HealthDay] { HealthDay.last(7, of: history, until: Date()) }
 
     @ObservationIgnored private let logger = Logger(subsystem: "WatchLink", category: "Health")
@@ -34,7 +36,7 @@ final class WatchReceiver: NSObject {
         }
         #endif
         guard !isDemo, WCSession.isSupported(), WCSession.default.delegate == nil else { return }
-        history = HistoryStore.load()
+        loadHistoryIfNeeded()
         WCSession.default.delegate = self
         WCSession.default.activate()
     }
@@ -49,6 +51,7 @@ final class WatchReceiver: NSObject {
         ]
         context[SettingsStore.key] = SettingsStore.shared.data
         try? WCSession.default.updateApplicationContext(context)
+        lastRequest = Date()
         logger.notice("Asked the watch for new values")
     }
 
@@ -72,8 +75,9 @@ final class WatchReceiver: NSObject {
         }
         snapshot = new
         AlertCenter.shared.check(new)
+        loadHistoryIfNeeded()
         do {
-            history = try HistoryStore.add(new.summary.history, to: history)
+            if isHistoryLoaded { history = try HistoryStore.add(new.summary.history, to: history) }
         } catch {
             logger.error("Could not store the history: \(error.localizedDescription, privacy: .public)")
         }
@@ -86,6 +90,16 @@ final class WatchReceiver: NSObject {
             sleep: \(days.filter { $0.sleep != nil }.count, privacy: .public), \
             resting heart rate: \(days.filter { $0.restingHeartRate != nil }.count, privacy: .public)
             """)
+    }
+
+    private func loadHistoryIfNeeded() {
+        guard !isHistoryLoaded else { return }
+        do {
+            history = try HistoryStore.load()
+            isHistoryLoaded = true
+        } catch {
+            logger.error("Could not read the history: \(error.localizedDescription, privacy: .public)")
+        }
     }
 
     private func updateStatus() {
@@ -116,10 +130,13 @@ extension WatchReceiver: WCSessionDelegate {
         Task { @MainActor in self.updateStatus() }
     }
 
-    /// The watch app is in reach again: ask at once instead of at the next minute.
+    /// The watch app is in reach again: ask at once instead of at the next minute. Our own request
+    /// also brings it into reach, so not right after one.
     nonisolated func sessionReachabilityDidChange(_ session: WCSession) {
         guard session.isReachable else { return }
-        Task { @MainActor in self.requestUpdate() }
+        Task { @MainActor in
+            if self.lastRequest.timeIntervalSinceNow < -30 { self.requestUpdate() }
+        }
     }
 
     nonisolated func session(_ session: WCSession, didReceiveMessageData messageData: Data) {

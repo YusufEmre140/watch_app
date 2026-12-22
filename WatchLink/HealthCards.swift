@@ -40,6 +40,9 @@ struct ActivityCard: View {
                     VStack(alignment: .leading, spacing: 16) { rings(move, exercise, stand) }
                 }
             }
+            if data.move == nil, data.steps == nil {
+                Text(L("No data from today yet")).foregroundStyle(.secondary)
+            }
             StatGrid {
                 if let steps = data.steps { Stat(title: "Steps", value: Format.number(steps)) }
                 if let distance = data.distance {

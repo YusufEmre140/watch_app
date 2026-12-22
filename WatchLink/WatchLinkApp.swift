@@ -53,6 +53,9 @@ private struct RootView: View {
         }
         .onChange(of: AppLanguage.shared.code) { receiver.requestUpdate() }
         .onChange(of: SettingsStore.shared.value) { receiver.requestUpdate() }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { manager.resume() }
+        }
         .task(id: scenePhase) {
             while scenePhase == .active && !Task.isCancelled {
                 receiver.requestUpdate()

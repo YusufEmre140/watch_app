@@ -57,6 +57,12 @@ public final class WatchManager: NSObject {
         central = CBCentralManager(delegate: self, queue: .main)
     }
 
+    /// Call when the app comes back to the screen: tries the last watch again if that was given up.
+    public func resume() {
+        guard state == .idle else { return }
+        returnToLastWatch()
+    }
+
     public func startScan() {
         guard let central, central.state == .poweredOn, current == nil else { return }
         errorMessage = nil
@@ -170,6 +176,16 @@ public final class WatchManager: NSObject {
         }
     }
 
+    /// Does nothing after the user disconnected, because then no last watch is stored.
+    private func returnToLastWatch() {
+        guard current == nil, let central, central.state == .poweredOn,
+              let saved = UserDefaults.standard.string(forKey: Self.lastWatchKey).flatMap(UUID.init),
+              let peripheral = central.retrievePeripherals(withIdentifiers: [saved]).first else { return }
+        record(Message("Returning to the last watch"))
+        attempt = 0
+        begin(peripheral, name: pairedWatch?.name ?? peripheral.name ?? "Watch")
+    }
+
     private func finishDiscovery() {
         guard case .readingServices(let name) = state else { return }
         attempt = 0
@@ -245,12 +261,7 @@ extension WatchManager: CBCentralManagerDelegate {
         }
         state = .idle
         record(Message("Bluetooth is on"))
-        if let saved = UserDefaults.standard.string(forKey: Self.lastWatchKey).flatMap(UUID.init),
-           let peripheral = central.retrievePeripherals(withIdentifiers: [saved]).first {
-            record(Message("Returning to the last watch"))
-            attempt = 0
-            begin(peripheral, name: peripheral.name ?? "Watch")
-        }
+        returnToLastWatch()
     }
 
     public func centralManager(

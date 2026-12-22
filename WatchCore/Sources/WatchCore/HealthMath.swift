@@ -102,6 +102,11 @@ public enum HealthMath {
             }
     }
 
+    /// Whether a sleep that began at the given time may still be shown as the last one.
+    public static func isLastSleep(from start: Date, at now: Date, calendar: Calendar = .current) -> Bool {
+        nightsToShow(at: now, calendar: calendar).contains { start >= $0.start && start < $0.end }
+    }
+
     /// Total time covered by the intervals, counting overlapping time once.
     public static func coveredTime(_ intervals: [DateInterval]) -> TimeInterval {
         var total: TimeInterval = 0
