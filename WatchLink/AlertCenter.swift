@@ -16,13 +16,21 @@ final class AlertCenter: NSObject {
     private(set) var isDenied = false
 
     private static let rulesKey = "alertRules"
+    /// Sample data must not change what has really been announced.
+    @ObservationIgnored private let isDemo: Bool = {
+        #if DEBUG
+        UserDefaults.standard.bool(forKey: "demo")
+        #else
+        false
+        #endif
+    }()
     @ObservationIgnored private var rules: AlertRules
 
     private override init() {
         let defaults = UserDefaults.standard
         announcesBattery = defaults.bool(forKey: "alertBattery")
         announcesGoal = defaults.bool(forKey: "alertGoal")
-        rules = defaults.data(forKey: Self.rulesKey)
+        rules = isDemo ? AlertRules() : defaults.data(forKey: Self.rulesKey)
             .flatMap { try? JSONDecoder().decode(AlertRules.self, from: $0) } ?? AlertRules()
         super.init()
         UNUserNotificationCenter.current().delegate = self
@@ -47,7 +55,9 @@ final class AlertCenter: NSObject {
         let alerts = rules.alerts(
             sent: snapshot.date, battery: snapshot.batteryLevel, isCharging: snapshot.isCharging,
             measured: snapshot.measured, move: snapshot.summary.move?.value, goal: snapshot.summary.move?.goal)
-        UserDefaults.standard.set(try? JSONEncoder().encode(rules), forKey: Self.rulesKey)
+        if !isDemo {
+            UserDefaults.standard.set(try? JSONEncoder().encode(rules), forKey: Self.rulesKey)
+        }
         for alert in alerts {
             switch alert {
             case .lowBattery(let level) where announcesBattery:

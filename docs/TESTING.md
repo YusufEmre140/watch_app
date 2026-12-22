@@ -19,6 +19,7 @@ The app builds for macOS, iOS and watchOS.
 | Values arrive from the watch | Passed: battery, rings, steps, distance, flights and heart data |
 | History of the last 7 days | Passed: 5 days of steps, 3 nights of sleep and 3 days of resting heart rate arrived |
 | Storing the history on the iPhone | Passed: 7 days stored, 1 of them with a bedtime |
+| Notifications on the iPhone | Passed with sample values: low battery and move goal both appeared |
 | Changing the language on the iPhone | Passed: the watch app saved the same language |
 | Version 1.3 on both devices | Passed: the iPhone received values from version 1.3 of the watch app |
 | Values requested by the iPhone app | Passed: the watch answered in about half a second |
@@ -83,7 +84,6 @@ Log of one connection:
   Simulator.
 - Battery changes sent within 15 seconds while the watch app is open: installed, but not observed.
 - Values arriving as soon as the watch comes back in range: installed, but not observed.
-- Notifications on the iPhone, also with the app closed: the move goal notification was only seen in
-  the Simulator.
+- Notifications while the iPhone app is closed: only seen with the app open.
 - The sleep schedule with real data: it needs two recorded nights, and only one was available.
 - How often watchOS runs the background updates while both apps are closed.
