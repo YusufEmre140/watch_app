@@ -31,6 +31,8 @@ Bluetooth services:
 | **GATT** (Generic Attribute Profile) | Reading values from the watch and subscribing to changes |
 | **WatchConnectivity** | Apple's channel between a paired iPhone and Apple Watch, over Bluetooth or Wi-Fi. Messages are encoded as JSON. |
 
+[docs/PROTOCOLS.md](docs/PROTOCOLS.md) explains step by step how they work.
+
 GATT services the app reads, if the watch offers them:
 
 | Service | UUID | Information |
@@ -115,6 +117,6 @@ Requires Xcode 16 or later, and iOS 17, watchOS 10 or macOS 14 or later.
 | `WatchLink/` | iPhone and Mac app |
 | `WatchLinkWatch/` | Apple Watch app |
 | `Shared/` | Code used by both apps, and translations |
-| `docs/` | [Connection plan](docs/PLAN.md) and [test results](docs/TESTING.md) |
+| `docs/` | [Connection plan](docs/PLAN.md), [protocols](docs/PROTOCOLS.md) and [test results](docs/TESTING.md) |
 
 WatchLink is the working name of the project.
